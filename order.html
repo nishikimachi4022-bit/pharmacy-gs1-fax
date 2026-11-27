@@ -257,6 +257,10 @@ button:disabled{opacity:.35}
   <div class="keys" id="keys"></div>
   <button id="ok">確定</button>
   <div id="msg" class="sub"></div>
+  <section class="card hidden" id="drugInfo" style="margin-top:8px;text-align:left">
+    <div style="font-weight:bold">この薬の出庫情報</div>
+    <div id="diBody" style="margin-top:4px;font-size:15px;line-height:1.55;white-space:pre-wrap"></div>
+  </section>
   <button id="heatRegBtn" class="hidden" style="width:100%;margin-top:8px;font-size:16px;background:#e8eef4">このヒートを薬に紐付ける</button>
   </div>
 </main>
@@ -384,6 +388,8 @@ let activeTab = 'scan';
 let editing = null;   // { row, qty, touched }
 let pendingHeat = null;   // 未登録ヒート（紐付けボタンの対象）
 let heatRegFor = null;    // 紐付け中のヒートGTIN（次に箱を読む）
+const drugInfoCache = {}; // GTIN → 出庫情報（この画面を開いている間のキャッシュ）
+let drugInfoSeq = 0;      // 出庫情報の表示の競合防止
 let adding = null;        // { product, qty, touched }（入力タブからの追加）
 const busyIds = new Set();  // 編集・削除の通信中の注文
 
@@ -964,6 +970,7 @@ function applyProduct(ticket, p, viaHeat) {
   showOverlay('', 'GTIN ' + p.gtin, p.name,
     p.pack + (p.maker ? '　' + p.maker : '') + (viaHeat ? '\n（ヒートのコードから選択）' : ''),
     '卸：' + p.supplier);
+  loadDrugInfo(ticket, p);
 }
 
 /** 販売包装が複数あるときの選択画面 */
@@ -1068,6 +1075,7 @@ function backToScan() {
   pendingHeat = null;
   $('overlay').className = 'hidden';
   $('choiceModal').classList.add('hidden');
+  hideDrugInfo();
   if (!heatRegFor) $('heatRegBtn').classList.add('hidden');
   updateView();
 }
@@ -1121,6 +1129,63 @@ function pressOk() {
   backToScan();
   renderList();
   processQueue();
+}
+
+/* ---------- 出庫情報（確定の下に表示） ---------- */
+
+function hideDrugInfo() {
+  drugInfoSeq++;
+  $('drugInfo').classList.add('hidden');
+  $('diBody').textContent = '';
+}
+
+function fmtNum(v) {
+  if (v === null || v === undefined || v === '') return '―';
+  const n = Number(v);
+  if (isNaN(n)) return String(v);
+  return (Math.round(n * 10) / 10).toLocaleString('ja-JP');
+}
+
+function renderDrugInfo(d) {
+  const lines = [];
+  lines.push('1日最大出庫量：' + (d.maxDaily === null || d.maxDaily === undefined ? 'データなし' : fmtNum(d.maxDaily)));
+  if (d.usage) {
+    lines.push('錦町の出庫量（直近3か月）：合計 ' + fmtNum(d.usage.total));
+    d.usage.months.forEach(m => lines.push('　' + m.label + '：' + fmtNum(m.qty)));
+  } else {
+    lines.push('錦町の出庫量（直近3か月）：データなし');
+  }
+  if (d.patients) {
+    lines.push('処方患者（直近3か月）：' + d.patients.count + '名');
+    d.patients.list.forEach(pt => {
+      lines.push('　' + pt.name + '　' + pt.qty + '（' + String(pt.date).slice(5) + '・' + pt.days + '日分' + (pt.ippoka ? '・一包化' : '') + '）');
+    });
+    if (d.patients.count > d.patients.list.length) {
+      lines.push('　…ほか ' + (d.patients.count - d.patients.list.length) + '名');
+    }
+  } else {
+    lines.push('処方患者（直近3か月）：データなし');
+  }
+  $('diBody').textContent = lines.join('\n');
+}
+
+async function loadDrugInfo(ticket, p) {
+  const seq = ++drugInfoSeq;
+  $('drugInfo').classList.remove('hidden');
+  if (drugInfoCache[p.gtin]) {
+    renderDrugInfo(drugInfoCache[p.gtin]);
+    return;
+  }
+  $('diBody').textContent = '出庫情報を読み込んでいます…';
+  try {
+    const data = await api('drugInfo', { gtin: p.gtin }, 60000);
+    drugInfoCache[p.gtin] = data;
+    if (seq !== drugInfoSeq || current !== ticket) return;
+    renderDrugInfo(data);
+  } catch (e) {
+    if (seq !== drugInfoSeq || current !== ticket) return;
+    $('diBody').textContent = '出庫情報を取得できませんでした。';
+  }
 }
 
 /* ---------- タブ ---------- */
