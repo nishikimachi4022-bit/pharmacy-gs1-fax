@@ -86,9 +86,10 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 20px}
 /* カメラ（読み取った商品はカメラの上に重ねて表示） */
 .camera{
  position:relative;
- width:100%;
+ width:80%;
+ margin:0 auto;
  aspect-ratio:16/9;
- max-height:38vh;
+ max-height:28vh;
  background:#000;
  border-radius:12px;
  overflow:hidden;
@@ -898,6 +899,7 @@ $('heatRegBtn').onclick = () => {
   current = null;
   qty = '';
   state = 'scan';
+  startCamera();  // 箱のコードを読むのでカメラ再開
   $('overlay').className = 'hidden';
   $('heatRegBtn').textContent = 'ヒートの紐付けをやめる';
   $('heatRegBtn').classList.remove('hidden');
@@ -1011,6 +1013,7 @@ function showChoices(ticket, viaHeat) {
 
 async function lookup(gtin) {
   state = 'input';
+  stopCamera();  // 読み取れたらカメラは止める（読み取りに戻るとき再開）
   vibrate(80);
   const ticket = current = { gtin: gtin, product: null, requestId: uuid() };
   qty = '';
@@ -1078,6 +1081,7 @@ function backToScan() {
   hideDrugInfo();
   if (!heatRegFor) $('heatRegBtn').classList.add('hidden');
   updateView();
+  startCamera();  // 読み取りに戻るのでカメラ再開
 }
 
 $('choiceCancel').onclick = () => pressCancel();
@@ -1693,7 +1697,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopCamera();
   } else {
-    startCamera();
+    if (state === 'scan') startCamera();
     processQueue();
   }
 });
