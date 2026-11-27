@@ -1159,6 +1159,11 @@ function renderDrugInfo(d) {
   } else {
     lines.push('錦町の出庫量（直近3か月）：データなし');
   }
+  if (d.cassette) {
+    lines.push('カセッター処方量：先月（' + d.cassette.label + '）' + (d.cassette.last === null || d.cassette.last === undefined ? '―' : fmtNum(d.cassette.last)) + '／3ケ月平均 ' + (d.cassette.avg === null || d.cassette.avg === undefined ? '―' : fmtNum(d.cassette.avg)));
+  } else {
+    lines.push('カセッター処方量：データなし');
+  }
   if (d.patients) {
     lines.push('処方患者（直近3か月）：' + d.patients.count + '名');
     d.patients.list.forEach(pt => {
