@@ -94,6 +94,19 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 20px}
  border-radius:12px;
  overflow:hidden;
 }
+.camera.choosing{width:92%;aspect-ratio:auto;height:min(56vh,360px);max-height:56vh}
+#choicePanel{
+ position:absolute;inset:0;z-index:2;
+ background:#f3f6f9;
+ display:flex;flex-direction:column;
+ padding:10px;gap:8px;
+}
+#choiceHead{display:flex;flex-direction:column;gap:2px}
+#choiceName{font-size:17px;font-weight:bold;overflow-wrap:anywhere}
+.choiceHint{font-size:13px;color:#5b6b7a}
+#choicePanel #choiceList{flex:1;overflow-y:auto;margin-top:0}
+#choicePanel #choiceList button{min-height:56px}
+#choiceCancel{height:44px;font-size:15px;width:100%}
 video{width:100%;height:100%;object-fit:cover}
 #camMsg{
  position:absolute;left:0;right:0;bottom:6px;
@@ -179,6 +192,7 @@ button:disabled{opacity:.35}
 #choiceList button.packBara{background:#fee2e2;border-color:#dc2626}
 #choiceList button.packBara .tag{background:#dc2626}
 #choiceList button.packBara .cs{color:#7f1d1d}
+#choiceList button.picked{border-width:5px}
 
 /* 合言葉 */
 #passScreen{
@@ -247,6 +261,14 @@ button:disabled{opacity:.35}
       <div id="pSub"></div>
       <div id="pSupplier"></div>
     </div>
+    <div id="choicePanel" class="hidden">
+      <div id="choiceHead">
+        <span id="choiceName"></span>
+        <span class="choiceHint">ヒートから読み取りました。発注する包装を選んでください</span>
+      </div>
+      <div id="choiceList"></div>
+      <button id="choiceCancel" class="word">キャンセル</button>
+    </div>
   </div>
   <!-- カメラが自動で起動できなかったときだけ表示 -->
   <button id="camStart" class="hidden" style="width:100%;margin-top:6px;font-size:18px">カメラを開始</button>
@@ -306,18 +328,6 @@ button:disabled{opacity:.35}
     <div class="row2">
       <button id="confirmNo" class="word">やめる</button>
       <button id="confirmYes" class="cancel">外す</button>
-    </div>
-  </div>
-</div>
-
-<!-- 包装の選択（ヒートを読み取ったとき） -->
-<div id="choiceModal" class="modal hidden">
-  <div class="card">
-    <div class="sub">ヒートから読み取りました。発注する包装を選んでください</div>
-    <div id="choiceName" style="font-size:17px;font-weight:bold;overflow-wrap:anywhere"></div>
-    <div id="choiceList"></div>
-    <div class="row2">
-      <button id="choiceCancel" class="word">キャンセル</button>
     </div>
   </div>
 </div>
@@ -389,7 +399,7 @@ let activeTab = 'scan';
 let editing = null;   // { row, qty, touched }
 let pendingHeat = null;   // 未登録ヒート（紐付けボタンの対象）
 let heatRegFor = null;    // 紐付け中のヒートGTIN（次に箱を読む）
-const drugInfoCache = {}; // GTIN → 出庫情報（この画面を開いている間のキャッシュ）
+const drugInfoCache = {}; // 薬品名 → 出庫情報（この画面を開いている間のキャッシュ）
 let drugInfoSeq = 0;      // 出庫情報の表示の競合防止
 let adding = null;        // { product, qty, touched }（入力タブからの追加）
 const busyIds = new Set();  // 編集・削除の通信中の注文
@@ -967,6 +977,8 @@ function heatCandidates(gtin) {
 /** 商品を確定して数量入力に進む */
 function applyProduct(ticket, p, viaHeat) {
   ticket.product = p;
+  $('choicePanel').classList.add('hidden');
+  $('camera').classList.remove('choosing');
   qty = '1';  // 数量は1から
   qtyTouched = false;
   showOverlay('', 'GTIN ' + p.gtin, p.name,
@@ -981,6 +993,7 @@ function showChoices(ticket, viaHeat) {
   $('choiceName').textContent = first.name;
   const list = $('choiceList');
   list.replaceChildren();
+  let picked = false;
   viaHeat.candidates.forEach(p => {
     const b = document.createElement('button');
     const bara = isBaraPack_(p);
@@ -1000,15 +1013,21 @@ function showChoices(ticket, viaHeat) {
     sub.textContent = (p.maker ? p.maker + '　' : '') + '卸：' + p.supplier;
     b.append(pack, sub);
     b.onclick = () => {
-      if (current !== ticket) return;
-      $('choiceModal').classList.add('hidden');
-      applyProduct(ticket, p, true);
-      updateView();
+      if (current !== ticket || picked) return;
+      picked = true;
+      b.classList.add('picked');
+      setTimeout(() => {
+        if (current !== ticket) return;
+        applyProduct(ticket, p, true);
+        updateView();
+      }, 220);
     };
     list.appendChild(b);
   });
-  showOverlay('', 'GTIN ' + ticket.gtin, first.name, '包装を選んでください', '');
-  $('choiceModal').classList.remove('hidden');
+  $('overlay').className = 'hidden';
+  $('camera').classList.add('choosing');
+  $('choicePanel').classList.remove('hidden');
+  loadDrugInfo(ticket, first);
 }
 
 async function lookup(gtin) {
@@ -1077,7 +1096,8 @@ function backToScan() {
   state = 'scan';
   pendingHeat = null;
   $('overlay').className = 'hidden';
-  $('choiceModal').classList.add('hidden');
+  $('choicePanel').classList.add('hidden');
+  $('camera').classList.remove('choosing');
   hideDrugInfo();
   if (!heatRegFor) $('heatRegBtn').classList.add('hidden');
   updateView();
@@ -1181,14 +1201,14 @@ function renderDrugInfo(d) {
 async function loadDrugInfo(ticket, p) {
   const seq = ++drugInfoSeq;
   $('drugInfo').classList.remove('hidden');
-  if (drugInfoCache[p.gtin]) {
-    renderDrugInfo(drugInfoCache[p.gtin]);
+  if (drugInfoCache[p.name]) {
+    renderDrugInfo(drugInfoCache[p.name]);
     return;
   }
   $('diBody').textContent = '出庫情報を読み込んでいます…';
   try {
     const data = await api('drugInfo', { gtin: p.gtin }, 60000);
-    drugInfoCache[p.gtin] = data;
+    drugInfoCache[p.name] = data;
     if (seq !== drugInfoSeq || current !== ticket) return;
     renderDrugInfo(data);
   } catch (e) {
