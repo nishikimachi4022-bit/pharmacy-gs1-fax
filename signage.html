@@ -145,8 +145,8 @@
      カード幅を超えるときは fitDestBox() が付ける --dfit（縮小率）で文字を
      自動で少し縮小して、右端で見切れずに必ず収まるようにする */
   .bus-dest{display:inline-block;margin-top:.3em;max-width:100%;white-space:nowrap;border:3px solid var(--ink);border-radius:12px;background:var(--yellow-soft);padding:.08em .5em;font-size:calc(1.12em * var(--dfit,1));line-height:1.35;letter-spacing:.02em}
-  /* 枠に合体させた補足部分：行き先より少し小さく、色も落として主従を付ける */
-  .bus-dest-note{font-size:.72em;font-weight:700;color:var(--muted);margin-left:.4em;letter-spacing:0}
+  /* 枠に合体させた補足部分：行き先より少し小さいが、色は行き先と同じ黒にして読みやすくする */
+  .bus-dest-note{font-size:.72em;font-weight:700;color:var(--ink);margin-left:.4em;letter-spacing:0}
   .bus-time-row{margin-top:auto;display:flex;align-items:baseline;gap:.5em;flex-wrap:nowrap}
   /* --fit は fitTimeRow() が付ける自動縮小率：発車時刻＋「あと○分」の合計幅が
      カード内幅を超える場合にだけ 1 未満になり、行全体を縮めて必ず収める */
