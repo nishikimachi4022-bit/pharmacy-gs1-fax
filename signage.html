@@ -144,9 +144,11 @@
   .bus-dest-row .bus-dest{margin-top:0}
   .bus-note{font-size:.78em;color:var(--muted);font-weight:700;line-height:1.4}
   .bus-time-row{margin-top:auto;display:flex;align-items:baseline;gap:.5em;flex-wrap:nowrap}
-  .bus-time{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(92px,11.4vw,206px) * var(--pf,1));line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .bus-time.end{font-size:calc(clamp(44px,5.4vw,96px) * var(--pf,1));color:#B9B0A2;letter-spacing:.04em}
-  .bus-rem{font-weight:900;color:#D35400;font-size:calc(clamp(21px,2.55vw,45px) * var(--pf,1));margin-left:auto;text-align:right;white-space:nowrap}
+  /* --fit は fitTimeRow() が付ける自動縮小率：発車時刻＋「あと○分」の合計幅が
+     カード内幅を超える場合にだけ 1 未満になり、行全体を縮めて必ず収める */
+  .bus-time{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(92px,11.4vw,206px) * var(--pf,1) * var(--fit,1));line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .bus-time.end{font-size:calc(clamp(44px,5.4vw,96px) * var(--pf,1) * var(--fit,1));color:#B9B0A2;letter-spacing:.04em}
+  .bus-rem{font-weight:900;color:#D35400;font-size:calc(clamp(21px,2.55vw,45px) * var(--pf,1) * var(--fit,1));margin-left:auto;text-align:right;white-space:nowrap}
   .bus-rem b{font-family:"M PLUS Rounded 1c",sans-serif;font-size:1.9em;line-height:1;margin-right:.05em}
   /* 次のバスの行：行の左端に「次のバス」の枠ラベルを置き、その隣に時刻、
      続いて路線・行き先（〇〇 行）の順に並べる。括弧書きの補足は付けず、1段に収める。
@@ -958,6 +960,26 @@
     fitNextRow(document.getElementById('busUpNext'));
     fitNextRow(document.getElementById('busDownNext'));
   }
+  /* 発車時刻の行（大きな発車時刻＋「あと○分」）がカード幅に必ず収まるようにする。
+     2桁の時（例：13:15）や3桁の残り分数（例：あと135分）では、指定サイズのままだと
+     合計幅がカードを超え、「あと○分」が右端で見切れてしまう。そこで、まず自然な
+     サイズで幅を測り、はみ出す場合にだけ行へ --fit（縮小率）を付けて全体を縮める。
+     収まっているときは --fit を外し、今まで通り最大サイズで表示する */
+  function fitTimeRow(row){
+    if (!row) return;
+    row.style.removeProperty('--fit');
+    var cw = row.clientWidth;
+    if (!cw) return;
+    var sw = row.scrollWidth;
+    if (sw > cw + 1){
+      var f = Math.max(0.5, (cw / sw) * 0.995);
+      row.style.setProperty('--fit', f.toFixed(3));
+    }
+  }
+  function fitAllTimeRows(){
+    var rows = document.querySelectorAll('.bus-time-row');
+    for (var i = 0; i < rows.length; i++) fitTimeRow(rows[i]);
+  }
   function renderBus(prefix, list){
     var nameEl = document.getElementById('bus'+prefix+'Name'),
         timeEl = document.getElementById('bus'+prefix+'Time'),
@@ -969,6 +991,7 @@
       timeEl.textContent = '運行終了'; timeEl.classList.add('end');
       remBox.style.display = 'none';
       setNextText(nextEl, '');
+      fitTimeRow(timeEl.parentNode);
       return;
     }
     var b = list[0], parts = splitBusName(b.name);
@@ -1017,6 +1040,7 @@
     }
     else { setNextText(nextEl, 'この便が本日の最終です'); }
     fitNextRow(nextEl);
+    fitTimeRow(timeEl.parentNode);
   }
   function updateBus(){
     var now = new Date();
@@ -1030,7 +1054,7 @@
   updateBus(); setInterval(updateBus, 30000);
   window.addEventListener('resize', updateBus);
   /* Webフォントの読み込み完了で文字の幅が変わるため、路線名のスライド量を測り直す */
-  if (document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ fitAllNextRows(); }); }
+  if (document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ fitAllNextRows(); fitAllTimeRows(); }); }
 
   // ===== Bus ticker: single message, flowing right to left =====
   var TICKER_MSGS = [
@@ -1141,6 +1165,7 @@
     updateEditorUI();
     saveLayout();
     fitAllNextRows();
+    fitAllTimeRows();
   }
 
   /* ===== In-panel arrangement ===== */
@@ -1172,6 +1197,7 @@
     if (a.name === 'left' && a.time === 'left' && a.rem === 'right') delete layoutStore['a:' + p.getAttribute('data-layout')];
     else layoutStore['a:' + p.getAttribute('data-layout')] = a;
     applyArrange(p);
+    fitAllTimeRows();
     saveLayout();
   }
   function saveLayout(){
@@ -1248,6 +1274,7 @@
     updateEditorUI();
     saveLayout();
     fitAllNextRows();
+    fitAllTimeRows();
   }
   function nudgeSelected(key, big){
     if (!selectedLayoutEl || !selectedLayoutEl.hasAttribute('data-layout')) return;
@@ -1342,7 +1369,7 @@
   if (edResetAll) edResetAll.addEventListener('click', function(){
     layoutStore = {};
     try { window.localStorage.removeItem(LAYOUT_KEY); } catch(e){}
-    applyAllLayout(); applyAllFonts(); applyAllArrange(); updateEditorUI();
+    applyAllLayout(); applyAllFonts(); applyAllArrange(); fitAllTimeRows(); updateEditorUI();
     if (editorSaved) editorSaved.textContent = 'すべて元に戻しました';
   });
   var edDone = document.getElementById('editorDone');
