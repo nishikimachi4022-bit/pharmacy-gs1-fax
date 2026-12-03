@@ -30,25 +30,21 @@
   button{font:inherit;cursor:pointer}
   .rounded{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif}
 
-  /* ===== Stage 16:9 ===== */
-  .wrap{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
-  .stage{position:relative;width:min(100vw - 20px, calc((100dvh - 20px) * 16 / 9));aspect-ratio:16/9;background:var(--stage);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
-  @media (max-aspect-ratio: 4/5){ .stage{aspect-ratio:auto;height:100%;width:100%} }
+  /* ===== Stage: 画面いっぱい（余白・角丸なしで表示領域全体を使う） ===== */
+  .wrap{height:100dvh;display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;padding:0}
+  .stage{position:relative;width:100%;height:100dvh;background:var(--stage);border-radius:0;overflow:hidden;box-shadow:none;display:flex;flex-direction:column}
 
   /* ===== Top bar ===== */
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:1.2% 2.6% 0;flex:none;position:relative;z-index:60}
+  /* トップバーはスライドの上に重ねるだけにし、表示領域を圧迫しない。
+     日付・時刻は表示しない（撤去済み）ため、残るのは左上の透明な設定ボタンだけ */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px 0;position:absolute;top:0;left:0;right:0;z-index:60;pointer-events:none}
+  .topbar .topbar-actions{pointer-events:auto}
   /* 表示設定・レイアウト調整は本番画面では見せない：左上の角に透明なボタンだけを置き、
      マウスを乗せた／キーボードでフォーカスしたときだけ操作者向けに姿を現す */
   .settings-trigger{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;border:2px solid transparent;background:transparent;color:transparent;border-radius:999px;padding:.45em .9em;font-weight:900;font-size:clamp(11px,1vw,16px);min-width:52px;min-height:44px}
   .settings-trigger:hover,.settings-trigger:focus-visible,.settings-trigger:active{background:var(--card);border-color:var(--line-border);color:var(--ink)}
   .settings-trigger svg{width:1.05em;height:1.05em;flex:none}
-  .clock{display:flex;align-items:baseline;justify-content:flex-end;gap:1.1em;line-height:1;flex:none;flex-wrap:wrap}
-  .clock .date{font-size:calc(clamp(15px,1.75vw,30px) * var(--pf,1));font-weight:700;color:var(--muted);white-space:nowrap}
-  .clock .time{font-family:"M PLUS Rounded 1c",sans-serif;font-size:calc(clamp(36px,4.6vw,80px) * var(--pf,1));font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
-  .clock .time span.ampm{font-size:.45em;font-weight:800;color:var(--muted)}
-  .clock .time .colon{display:inline-block;min-width:.30em;text-align:center;transition:opacity .12s linear}
-  .clock .time .colon.off{opacity:0}
-  @media (prefers-reduced-motion: reduce){ .clock .time .colon{transition:none} .clock .time .colon.off{opacity:1} }
+  /* 日付・時刻の表示は撤去済み（画面いっぱいに表示するため） */
 
   /* ===== Slides ===== */
   .slides{position:relative;flex:1;min-height:0}
@@ -56,8 +52,9 @@
   .slide.active{opacity:1;pointer-events:auto;transform:none}
   .slide.is-hidden-slide{display:none !important}
   /* バス画面は吹き出しがマスコットの上に伸びるぶん、上パディングを広めに取り、
-     吹き出しの上端が画面（ステージ）の上端で見切れないようにする */
-  .slide[data-key="bus"]{padding-top:3%}
+     吹き出しの上端が画面（ステージ）の上端で見切れないようにする。
+     トップバーが重ね表示になったぶん、吹き出しの高さ全体をここで確保する */
+  .slide[data-key="bus"]{padding-top:7.2%}
   .kicker{display:inline-flex;align-items:center;gap:.5em;font-weight:900;font-size:clamp(11px,1.25vw,20px);letter-spacing:.08em;padding:.45em 1em;border-radius:999px}
   h1,h2{font-family:"M PLUS Rounded 1c",sans-serif;line-height:1.18;margin:0;font-weight:900}
   .lead{color:var(--muted);font-weight:700;line-height:1.6}
@@ -108,26 +105,26 @@
   .mini-card p{margin:0;color:var(--muted);font-weight:700;font-size:clamp(12px,1.3vw,22px);line-height:1.55}
 
   /* Bus — next bus live (based on user's GAS signage) */
-  .s-col h2.bus-h{font-size:calc(clamp(42px,5.1vw,88px) * var(--pf,1))}
+  .s-col h2.bus-h{font-size:calc(clamp(46px,5.7vw,102px) * var(--pf,1))}
   .bus-live-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
   .bus-title-wrap{display:flex;align-items:center;gap:.6em;min-width:0}
-  .bus-mascot{flex:none;display:block;position:relative;width:clamp(68px,7.2vw,116px);height:clamp(68px,7.2vw,116px);background:transparent;border:none}
+  .bus-mascot{flex:none;display:block;position:relative;width:clamp(72px,7.9vw,132px);height:clamp(72px,7.9vw,132px);background:transparent;border:none}
   .bus-mascot img{width:100%;height:100%;object-fit:contain;display:block}
   /* にしきまるの吹き出し：見出し「次のバスのご案内」とほぼ同じ横幅にし、枠全体を見出しの上に収めて
      にしきまるには被せない。右下のしっぽだけをマスコットの頭へ向ける */
-  .bus-speech{position:absolute;bottom:calc(100% - 4px);right:calc(100% - 14px);width:clamp(340px,40.8vw,704px);background:var(--card);color:var(--speech-ink);border:2px solid var(--line-border);border-radius:18px;padding:.38em .6em;font-weight:900;font-size:calc(clamp(20px,2vw,36px) * var(--pf,1));line-height:1.32;letter-spacing:.01em;text-align:center;box-shadow:0 10px 24px rgba(90,60,0,.16);z-index:7}
+  .bus-speech{position:absolute;bottom:calc(100% - 4px);right:calc(100% - 14px);width:clamp(340px,42vw,740px);background:var(--card);color:var(--speech-ink);border:2px solid var(--line-border);border-radius:18px;padding:.38em .6em;font-weight:900;font-size:calc(clamp(21px,2.15vw,40px) * var(--pf,1));line-height:1.32;letter-spacing:.01em;text-align:center;box-shadow:0 10px 24px rgba(90,60,0,.16);z-index:7}
   .bus-speech::after{content:"";position:absolute;right:14px;bottom:-11px;width:18px;height:18px;background:var(--card);border-right:2px solid var(--line-border);border-bottom:2px solid var(--line-border);border-bottom-right-radius:5px;transform:rotate(45deg)}
   .bus-meta{display:flex;gap:.5em;flex-wrap:wrap;justify-content:flex-end;flex:none;padding-top:.4em}
-  .bus-meta span{font-weight:900;font-size:clamp(18px,2.05vw,36px);background:var(--card);border:2px solid var(--line-border);border-radius:999px;padding:.5em 1.05em}
+  .bus-meta span{font-weight:900;font-size:clamp(19px,2.2vw,40px);background:var(--card);border:2px solid var(--line-border);border-radius:999px;padding:.5em 1.05em}
   .bus-meta span.dia{background:var(--blue);border-color:var(--blue);color:#fff}
   .bus-panels{display:grid;grid-template-columns:1fr 1fr;gap:1.6%;margin-top:.7%;flex:1;min-height:0}
   .bus-panel{background:var(--card);border:2px solid var(--line-border);border-radius:20px;padding:.9em 1.2em 1em;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-  .dir-chip{align-self:flex-start;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(20px,2.35vw,40px) * var(--pf,1));padding:.32em .85em;border:4px solid transparent;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.18);letter-spacing:.02em}
+  .dir-chip{align-self:flex-start;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(21px,2.55vw,45px) * var(--pf,1));padding:.32em .85em;border:4px solid transparent;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.18);letter-spacing:.02em}
   /* 方面チップは両方向とも同じ形：色の太枠＋同系色の文字（地はカード色）。
      小樽駅方面はオレンジ、手宮方面は青で色だけを変える */
   .dir-up{background:var(--card);border-color:var(--orange);color:var(--hot)}
   .dir-down{background:var(--card);border-color:var(--blue);color:var(--blue-ink)}
-  .bus-name{margin-top:.6em;font-weight:900;font-size:calc(clamp(18px,2vw,34px) * var(--pf,1));line-height:1.4;min-height:2.75em}
+  .bus-name{margin-top:.6em;font-weight:900;font-size:calc(clamp(19px,2.15vw,38px) * var(--pf,1));line-height:1.4;min-height:2.75em}
   .bus-name small{display:block;font-size:.75em;color:var(--muted);font-weight:700;margin-top:.2em}
   /* 行き先は一段下げて枠で囲み、路線名と区別して見やすくする */
   .bus-dest{display:inline-block;margin-top:.3em;border:3px solid var(--ink);border-radius:12px;background:var(--yellow-soft);padding:.08em .5em;font-size:1.12em;line-height:1.35;letter-spacing:.02em}
@@ -137,15 +134,15 @@
   .bus-dest-row .bus-dest{margin-top:0}
   .bus-note{font-size:.78em;color:var(--muted);font-weight:700;line-height:1.4}
   .bus-time-row{margin-top:auto;display:flex;align-items:baseline;gap:.5em;flex-wrap:nowrap}
-  .bus-time{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(84px,10.4vw,182px) * var(--pf,1));line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .bus-time.end{font-size:calc(clamp(42px,5vw,86px) * var(--pf,1));color:#B9B0A2;letter-spacing:.04em}
-  .bus-rem{font-weight:900;color:#D35400;font-size:calc(clamp(20px,2.35vw,40px) * var(--pf,1));margin-left:auto;text-align:right;white-space:nowrap}
+  .bus-time{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;font-size:calc(clamp(92px,11.4vw,206px) * var(--pf,1));line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .bus-time.end{font-size:calc(clamp(44px,5.4vw,96px) * var(--pf,1));color:#B9B0A2;letter-spacing:.04em}
+  .bus-rem{font-weight:900;color:#D35400;font-size:calc(clamp(21px,2.55vw,45px) * var(--pf,1));margin-left:auto;text-align:right;white-space:nowrap}
   .bus-rem b{font-family:"M PLUS Rounded 1c",sans-serif;font-size:1.9em;line-height:1;margin-right:.05em}
   /* 次のバスの行：行の左端に「次のバス」の枠ラベルを置き、その隣に時刻、
      続いて路線・行き先（〇〇 行）の順に並べる。括弧書きの補足は付けず、1段に収める。
      ラベルと時刻は固定したまま、路線名が枠に収まらないときだけ路線名の文字が
      右から左へ流れ続けて全文が読めるようにする（文字の自動縮小はしない） */
-  .bus-next{margin-top:.5em;color:var(--ink);font-weight:900;font-size:calc(clamp(20px,2.3vw,44px) * var(--pf,1));line-height:1.4;border-top:2px dashed var(--line-border);padding-top:.5em;min-height:1.9em;display:flex;align-items:center}
+  .bus-next{margin-top:.5em;color:var(--ink);font-weight:900;font-size:calc(clamp(21px,2.5vw,49px) * var(--pf,1));line-height:1.4;border-top:2px dashed var(--line-border);padding-top:.5em;min-height:1.9em;display:flex;align-items:center}
   .bus-next-text{display:flex;align-items:center;gap:.5em;width:100%;min-width:0;white-space:nowrap;overflow:hidden}
   /* 「次のバス」ラベル：文字だけではなく、太枠＋黄色地の箱で囲って見出しとして見せる */
   .bus-next-text .next-label{flex:none;border:3px solid var(--ink);border-radius:10px;background:var(--yellow-soft);padding:.04em .42em;font-size:.92em;line-height:1.32;letter-spacing:.02em}
@@ -173,7 +170,7 @@
   /* Bus ticker — lives in the bottom band (former control-bar space), just above the footer controls, so it never overlaps the panels */
   .stage-ticker{display:none;position:relative;overflow:hidden;flex:none;margin:0 2.6% 10px;background:var(--ticker-bg);border:2px solid var(--ticker-line);border-radius:14px;height:clamp(52px,4.6vw,80px);z-index:5}
   .stage-ticker.visible{display:block}
-  .ticker-text{position:absolute;top:50%;left:0;white-space:nowrap;font-weight:900;font-size:clamp(20px,2.2vw,38px);color:var(--ticker-ink);letter-spacing:.02em;will-change:left,transform}
+  .ticker-text{position:absolute;top:50%;left:0;white-space:nowrap;font-weight:900;font-size:clamp(21px,2.35vw,42px);color:var(--ticker-ink);letter-spacing:.02em;will-change:left,transform}
   @keyframes tickerRL{from{left:100%;transform:translate(0,-50%)}to{left:0;transform:translate(-100%,-50%)}}
   @media (prefers-reduced-motion: reduce){
     .ticker-text{left:50%;transform:translate(-50%,-50%);font-size:clamp(15px,1.55vw,26px);white-space:normal;text-align:center;width:96%}
@@ -184,16 +181,16 @@
      出現タイミング：見出し→2行目→「以下の…」→ブランド一覧（1つずつ）→「順次拡大予定」 */
   .s-qrpay{align-items:center;justify-content:center;text-align:center}
   .qr-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.2%;width:100%;height:100%;min-height:0}
-  .qr-line1{position:relative;font-size:clamp(44px,5.6vw,98px);color:var(--red);letter-spacing:.02em;line-height:1.15}
+  .qr-line1{position:relative;font-size:clamp(48px,6.3vw,112px);color:var(--red);letter-spacing:.02em;line-height:1.15}
   .qr-pikaan{position:absolute;right:-.85em;top:-.38em;width:.6em;height:.6em;display:inline-block}
   .qr-pikaan svg{width:100%;height:100%;display:block}
-  .qr-line2{font-size:clamp(30px,3.8vw,66px);line-height:1.32}
+  .qr-line2{font-size:clamp(32px,4.3vw,76px);line-height:1.32}
   .qr-line2 .qr-accent{color:var(--teal)}
-  .qr-line3{font-size:clamp(19px,2.1vw,36px);font-weight:900;color:var(--muted)}
-  .qr-brands{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(100%,1120px)}
-  .qr-brand{background:var(--card);border:2px solid var(--line-border);border-radius:16px;padding:.55em .15em;font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:900;font-size:clamp(19px,2.3vw,40px);color:var(--bc,var(--ink));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(90,60,0,.08);white-space:nowrap}
-  .qr-brand.long{font-size:clamp(14px,1.75vw,31px)}
-  .qr-line4{position:relative;font-size:clamp(24px,2.7vw,46px);background:var(--yellow-soft);color:var(--ink);padding:.35em 1.15em;border-radius:999px;line-height:1.3}
+  .qr-line3{font-size:clamp(20px,2.35vw,41px);font-weight:900;color:var(--muted)}
+  .qr-brands{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:min(100%,1240px)}
+  .qr-brand{background:var(--card);border:2px solid var(--line-border);border-radius:16px;padding:.55em .15em;font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:900;font-size:clamp(20px,2.55vw,45px);color:var(--bc,var(--ink));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(90,60,0,.08);white-space:nowrap}
+  .qr-brand.long{font-size:clamp(15px,1.95vw,35px)}
+  .qr-line4{position:relative;font-size:clamp(26px,3vw,53px);background:var(--yellow-soft);color:var(--ink);padding:.35em 1.15em;border-radius:999px;line-height:1.3}
   .qr-star{position:absolute;display:inline-block;pointer-events:none}
   .qr-star svg{width:100%;height:100%;display:block}
   @keyframes qrPop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.1)}75%{transform:scale(.97)}100%{opacity:1;transform:scale(1)}}
@@ -316,8 +313,6 @@
     .bus-speech{font-size:calc(16px * var(--pf,1));left:0;right:auto;width:min(430px,calc(100vw - 36px));bottom:calc(100% - 2px);padding:.5em .7em}
     .bus-speech::after{right:12px}
     .deliver-grid{grid-template-columns:1fr}
-    .clock .time{font-size:40px}
-    .clock .date{font-size:15px}
     .hint{display:none}
   }
   @media (max-width:480px){ .steps,.health-grid{grid-template-columns:1fr} }
@@ -337,10 +332,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
         <span id="layoutBtnLabel">レイアウト調整</span>
       </button>
-      </div>
-      <div class="clock" data-layout="clock" data-layout-name="日付・時刻" data-font="clockFont" data-part-name="日付・時刻の文字" aria-live="off">
-        <div class="date" id="dateText">—</div>
-        <div class="time" id="timeText">--<span class="colon" aria-hidden="true">:</span>--<span class="ampm"></span></div>
       </div>
     </header>
 
@@ -560,7 +551,7 @@
       <button type="button" class="danger" id="editorResetAll">すべて元に戻す</button>
       <button type="button" class="primary" id="editorDone">調整を終わる</button>
       <span class="ed-saved" id="editorSaved" aria-live="polite"></span>
-      <span class="ed-help">使い方：枠線の付いた部品をクリックで選びます。ブロックはドラッグで移動でき、右下の「↘」を引っ張るか「大きさ」スライダーで拡縮できます。吹き出しも単独でドラッグして動かせます。パネル内の文字（方面チップ・路線名・行き先・発車時刻・あと○分・次のバスの行）や吹き出し・見出し・日付時刻は、選ぶと「文字の大きさ」で文字だけを変えられます。パネルかその中身を選ぶと「枠内の配置」で、路線名の寄せ・時刻の位置・あと○分の置き方も変えられます。パネル自体を動かすときは、文字のない余白部分をドラッグしてください。キーボードの矢印キーでも少しずつ動かせます（Shift＋矢印で大きく移動）。調整はこのPCのブラウザに保存され、次回も同じレイアウトで表示されます。</span>
+      <span class="ed-help">使い方：枠線の付いた部品をクリックで選びます。ブロックはドラッグで移動でき、右下の「↘」を引っ張るか「大きさ」スライダーで拡縮できます。吹き出しも単独でドラッグして動かせます。パネル内の文字（方面チップ・路線名・行き先・発車時刻・あと○分・次のバスの行）や吹き出し・見出しは、選ぶと「文字の大きさ」で文字だけを変えられます。パネルかその中身を選ぶと「枠内の配置」で、路線名の寄せ・時刻の位置・あと○分の置き方も変えられます。パネル自体を動かすときは、文字のない余白部分をドラッグしてください。キーボードの矢印キーでも少しずつ動かせます（Shift＋矢印で大きく移動）。調整はこのPCのブラウザに保存され、次回も同じレイアウトで表示されます。</span>
     </div>
 
     <div class="settings-overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -820,21 +811,6 @@
   }
   if (qrSlideEl) setInterval(showQrSlide, QR_CYCLE_MS);
   window.signageQrNow = showQrSlide; /* 動作確認用：コンソールから今すぐ1回表示できる */
-
-  // Clock — the ":" between hours and minutes blinks in 1-second units:
-  // visible on even seconds, hidden (opacity 0, width kept) on odd seconds,
-  // so the digits never shift sideways. Reduced-motion keeps it always on.
-  var dateEl = document.getElementById('dateText'), timeEl = document.getElementById('timeText');
-  var WD = ['日','月','火','水','木','金','土'];
-  var clockReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function tick(){
-    var now = new Date();
-    dateEl.textContent = now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日（' + WD[now.getDay()] + '）';
-    var hh = String(now.getHours()), mm = String(now.getMinutes()).padStart(2,'0');
-    var colonOff = !clockReduceMotion && (now.getSeconds() % 2 === 1);
-    timeEl.innerHTML = hh + '<span class="colon' + (colonOff ? ' off' : '') + '" aria-hidden="true">:</span>' + mm + '<span class="ampm">　' + (now.getHours() < 12 ? '午前' : '午後') + '</span>';
-  }
-  tick(); setInterval(tick, 250);
 
   // ===== Bus: next bus (data from spreadsheet "バス時刻表", 夏ダイヤ 2026年4月1日改正) =====
   var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,"2026-02-23":1,"2026-03-20":1,"2026-04-29":1,"2026-05-03":1,"2026-05-04":1,"2026-05-05":1,"2026-05-06":1,"2026-07-20":1,"2026-08-11":1,"2026-09-21":1,"2026-09-22":1,"2026-09-23":1,"2026-10-12":1,"2026-11-03":1,"2026-11-23":1};
