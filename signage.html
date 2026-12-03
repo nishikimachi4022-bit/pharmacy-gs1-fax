@@ -36,7 +36,7 @@
 
   /* ===== Top bar ===== */
   /* トップバーはスライドの上に重ねるだけにし、表示領域を圧迫しない。
-     日付・時刻は表示しない（撤去済み）ため、残るのは左上の透明な設定ボタンだけ */
+     左上に透明な設定ボタン、右上に日付・現在時刻（時計）を置く */
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px 0;position:absolute;top:0;left:0;right:0;z-index:60;pointer-events:none}
   .topbar .topbar-actions{pointer-events:auto}
   /* 表示設定・レイアウト調整は本番画面では見せない：左上の角に透明なボタンだけを置き、
@@ -44,7 +44,17 @@
   .settings-trigger{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;border:2px solid transparent;background:transparent;color:transparent;border-radius:999px;padding:.45em .9em;font-weight:900;font-size:clamp(11px,1vw,16px);min-width:52px;min-height:44px}
   .settings-trigger:hover,.settings-trigger:focus-visible,.settings-trigger:active{background:var(--card);border-color:var(--line-border);color:var(--ink)}
   .settings-trigger svg{width:1.05em;height:1.05em;flex:none}
-  /* 日付・時刻の表示は撤去済み（画面いっぱいに表示するため） */
+  /* 日付・時刻（時計）：右上に、日付（左）＋大きな現在時刻＋午前/午後。
+     時刻のコロンは1秒ごとに点滅する（tick() が .off を付け外しする）。
+     通常はクリックを通し、レイアウト調整中だけドラッグできるようにする */
+  .clock{display:flex;align-items:baseline;justify-content:flex-end;gap:1.1em;line-height:1;flex:none;flex-wrap:wrap;pointer-events:none}
+  .stage.editing .clock{pointer-events:auto}
+  .clock .date{font-size:calc(clamp(15px,1.75vw,30px) * var(--pf,1));font-weight:700;color:var(--muted);white-space:nowrap}
+  .clock .time{font-family:"M PLUS Rounded 1c",sans-serif;font-size:calc(clamp(36px,4.6vw,80px) * var(--pf,1));font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+  .clock .time span.ampm{font-size:.45em;font-weight:800;color:var(--muted)}
+  .clock .time .colon{display:inline-block;min-width:.30em;text-align:center;transition:opacity .12s linear}
+  .clock .time .colon.off{opacity:0}
+  @media (prefers-reduced-motion: reduce){ .clock .time .colon{transition:none} .clock .time .colon.off{opacity:1} }
 
   /* ===== Slides ===== */
   .slides{position:relative;flex:1;min-height:0}
@@ -312,6 +322,8 @@
     .bus-speech{font-size:calc(16px * var(--pf,1));left:0;right:auto;width:min(430px,calc(100vw - 36px));bottom:calc(100% - 2px);padding:.5em .7em}
     .bus-speech::after{right:12px}
     .deliver-grid{grid-template-columns:1fr}
+    .clock .time{font-size:40px}
+    .clock .date{font-size:15px}
     .hint{display:none}
   }
   @media (max-width:480px){ .steps,.health-grid{grid-template-columns:1fr} }
@@ -331,6 +343,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
         <span id="layoutBtnLabel">レイアウト調整</span>
       </button>
+      </div>
+      <div class="clock" id="clockBox" data-layout="clock" data-layout-name="日付・時刻" data-font="clockFont" data-part-name="日付・時刻の文字" aria-live="off">
+        <div class="date" id="dateText">—</div>
+        <div class="time" id="timeText">--<span class="colon" aria-hidden="true">:</span>--<span class="ampm"></span></div>
       </div>
     </header>
 
@@ -665,6 +681,9 @@
     if (cur.getAttribute('data-key') === 'qrpay'){ void cur.offsetWidth; cur.classList.add('playing'); }
     dots.forEach(function(d,i){ d.classList.toggle('active', i===idx); });
     if(stageTicker){ stageTicker.classList.toggle('visible', cur.getAttribute('data-key') === 'bus'); }
+    /* QRお知らせの間は時計を出さない（画面いっぱい表示のため）。それ以外は常時表示 */
+    var clockBox = document.getElementById('clockBox');
+    if (clockBox) clockBox.style.display = (cur.getAttribute('data-key') === 'qrpay') ? 'none' : '';
     restartBar();
   }
   function start(){
@@ -769,6 +788,21 @@
 
   applyVisibility(visibleKeys.indexOf('bus') !== -1 ? 'bus' : visibleKeys[0]);
 
+  // Clock — the ":" between hours and minutes blinks in 1-second units:
+  // visible on even seconds, hidden (opacity 0, width kept) on odd seconds,
+  // so the digits never shift sideways. Reduced-motion keeps it always on.
+  var dateEl = document.getElementById('dateText'), timeEl = document.getElementById('timeText');
+  var WD = ['日','月','火','水','木','金','土'];
+  var clockReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick(){
+    var now = new Date();
+    dateEl.textContent = now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日（' + WD[now.getDay()] + '）';
+    var hh = String(now.getHours()), mm = String(now.getMinutes()).padStart(2,'0');
+    var colonOff = !clockReduceMotion && (now.getSeconds() % 2 === 1);
+    timeEl.innerHTML = hh + '<span class="colon' + (colonOff ? ' off' : '') + '" aria-hidden="true">:</span>' + mm + '<span class="ampm">　' + (now.getHours() < 12 ? '午前' : '午後') + '</span>';
+  }
+  tick(); setInterval(tick, 250);
+
   /* ===== QRコード決済のお知らせ：5分に1回・10秒の割り込み表示 =====
      通常ローテーションには入れず、バス時刻表の合間に自動で差し込む。
      表示設定で qrpay を「表示」にした場合は通常ローテーション（約30秒）側に任せ、
@@ -794,6 +828,8 @@
     qrSlideEl.classList.add('active');
     qrSlideEl.classList.remove('playing'); void qrSlideEl.offsetWidth; qrSlideEl.classList.add('playing');
     if (stageTicker) stageTicker.classList.remove('visible');
+    var clockBox2 = document.getElementById('clockBox');
+    if (clockBox2) clockBox2.style.display = 'none';
     if (bar) bar.classList.remove('anim');
     qrHideTimer = setTimeout(hideQrSlide, QR_SHOW_MS);
   }
