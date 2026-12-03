@@ -194,7 +194,7 @@
   .qr-star{position:absolute;display:inline-block;pointer-events:none}
   .qr-star svg{width:100%;height:100%;display:block}
   @keyframes qrPop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.1)}75%{transform:scale(.97)}100%{opacity:1;transform:scale(1)}}
-  @keyframes pikaan{0%{transform:scale(0) rotate(-30deg);opacity:0}45%{transform:scale(1.3) rotate(15deg);opacity:1}70%{transform:scale(.92) rotate(0deg)}100%{transform:scale(1) rotate(0deg);opacity:1}}
+  @keyframes pikaan{0%{transform:scale(0) rotate(-30deg);opacity:0}35%{transform:scale(1.3) rotate(15deg);opacity:1}55%{transform:scale(.92) rotate(0deg);opacity:1}75%{transform:scale(1) rotate(0deg);opacity:1}100%{transform:scale(1) rotate(0deg);opacity:0}}
   @keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7);opacity:.5}}
   .s-qrpay.playing .qr-anim{opacity:0;animation:qrPop .55s cubic-bezier(.2,1.4,.4,1) both}
   .s-qrpay.playing .a1{animation-delay:.25s}
@@ -202,8 +202,7 @@
   .s-qrpay.playing .a3{animation-delay:3.1s}
   .s-qrpay.playing .a5{animation-delay:5.4s}
   .s-qrpay.playing .qr-tile{opacity:0;animation:qrPop .5s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(3.7s + var(--td,0s))}
-  .s-qrpay.playing .qr-pikaan{opacity:0;animation:pikaan .8s ease-out .95s both}
-  .qr-pikaan svg{animation:twinkle 1.8s ease-in-out 2s infinite}
+  .s-qrpay.playing .qr-pikaan{opacity:0;animation:pikaan 1.4s ease-out .95s both}
   .qr-star svg{animation:twinkle 1.6s ease-in-out infinite}
   @media (prefers-reduced-motion: reduce){
     .s-qrpay.playing .qr-anim,.s-qrpay.playing .qr-tile,.s-qrpay.playing .qr-pikaan{animation:none;opacity:1}
