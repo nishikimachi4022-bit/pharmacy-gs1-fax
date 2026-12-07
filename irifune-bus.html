@@ -53,17 +53,16 @@
     padding: .28em .8em; border: 4px solid; border-radius: 10px;
     box-shadow: 0 4px 12px rgba(0,0,0,.18); letter-spacing: .02em; background: var(--card); white-space: nowrap;
   }
-  .panel .place { font-weight: 800; font-size: 2vh; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bus-name { margin-top: .9vh; font-weight: 900; font-size: 2.7vh; line-height: 1.4; }
-  .bus-dest-row { display: flex; align-items: center; gap: .55em; flex-wrap: wrap; margin-top: .5vh; }
+  .bus-name { font-weight: 900; font-size: 2.9vh; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bus-dest-row { display: flex; align-items: center; gap: .55em; flex-wrap: wrap; margin-top: .8vh; }
   .bus-dest {
     display: inline-block; border: 3px solid var(--ink); border-radius: 12px; background: var(--yellow-soft);
     padding: .06em .5em; font-size: 3.4vh; font-weight: 900; line-height: 1.35; letter-spacing: .02em;
   }
   .bus-time-row { margin-top: auto; display: flex; align-items: baseline; gap: .5em; flex-wrap: nowrap; }
-  .bus-time { font-weight: 900; font-size: 9.2vh; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .bus-time.end { font-size: 4.6vh; color: #B9B0A2; letter-spacing: .04em; }
-  .bus-rem { font-weight: 900; color: var(--hot); font-size: 2.7vh; margin-left: auto; text-align: right; white-space: nowrap; }
+  .bus-time { font-weight: 900; font-size: 11.8vh; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .bus-time.end { font-size: 5.4vh; color: #B9B0A2; letter-spacing: .04em; }
+  .bus-rem { font-weight: 900; color: var(--hot); font-size: 3.1vh; margin-left: auto; text-align: right; white-space: nowrap; }
   .bus-rem b { font-size: 1.9em; line-height: 1; margin-right: .05em; }
   /* 「次のバス」の行（錦町版と同じ）：ラベルと時刻は固定、路線名だけが
      枠に収まらないときに右から左へ流れ続けて全文が読める */
@@ -139,8 +138,7 @@ function buildPanels() {
   document.getElementById('grid').innerHTML = PANELS.map(function (p, i) {
     return '<section class="panel">' +
       '<div class="head"><span class="dir-chip" style="border-color:' + p.color + ';color:' + p.color + '">のりば ' + p.n + '</span>' +
-      '<span class="place">' + p.place + '</span></div>' +
-      '<div class="bus-name" id="name' + i + '"></div>' +
+      '<span class="bus-name" id="name' + i + '"></span></div>' +
       '<div class="bus-dest-row"><span class="bus-dest" id="dest' + i + '"></span></div>' +
       '<div class="bus-time-row"><span class="bus-time" id="time' + i + '">--:--</span>' +
       '<span class="bus-rem" id="rem' + i + '"></span></div>' +
