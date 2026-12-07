@@ -65,14 +65,20 @@
   .bus-time.end { font-size: 4.6vh; color: #B9B0A2; letter-spacing: .04em; }
   .bus-rem { font-weight: 900; color: var(--hot); font-size: 2.7vh; margin-left: auto; text-align: right; white-space: nowrap; }
   .bus-rem b { font-size: 1.9em; line-height: 1; margin-right: .05em; }
+  /* 「次のバス」の行（錦町版と同じ）：ラベルと時刻は固定、路線名だけが
+     枠に収まらないときに右から左へ流れ続けて全文が読める */
   .bus-next {
     margin-top: 1vh; font-weight: 900; font-size: 2.5vh; line-height: 1.4;
     border-top: 2px dashed var(--line-border); padding-top: .9vh; min-height: 2em;
     display: flex; align-items: center; gap: .6em;
   }
-  .bus-next .next-label { flex: none; border: 3px solid var(--ink); border-radius: 10px; background: var(--yellow-soft); padding: .02em .42em; font-size: .92em; line-height: 1.32; }
-  .bus-next .next-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .bus-next .next-label { flex: none; border: 3px solid var(--ink); border-radius: 10px; background: var(--yellow-soft); padding: .04em .42em; font-size: .92em; line-height: 1.32; letter-spacing: .02em; }
   .bus-next .next-time { flex: none; color: var(--hot); font-variant-numeric: tabular-nums; }
+  .bus-next .next-name { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .bus-next .next-name-inner { display: inline-block; white-space: nowrap; will-change: transform; }
+  .bus-next .next-name-inner.sliding { animation: nextNameFlow var(--slide-dur, 10s) linear infinite; }
+  @keyframes nextNameFlow { from { transform: translateX(var(--slide-from, 0px)); } to { transform: translateX(var(--slide-to, 0px)); } }
+  @media (prefers-reduced-motion: reduce) { .bus-next .next-name-inner.sliding { animation: none; } }
   footer { background: var(--ticker-bg); border-top: 2px solid var(--ticker-line); color: var(--ticker-ink); flex: none; overflow: hidden; white-space: nowrap; padding: .9vh 0; }
   footer .telop { display: inline-block; padding-left: 100%; font-size: 2.6vh; font-weight: 800; animation: scroll 22s linear infinite; }
   @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
@@ -123,6 +129,104 @@ const PANELS = [
     mins: [8, 28, 48] },
 ];
 function fmt(t) { return t.h + ':' + String(t.m).padStart(2, '0'); }
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/* パネルの骨組みは一度だけ作り、中身だけ差し替える（30秒ごとの再計算で
+   スライド位置が飛ばないようにするため。錦町版と同じ考え方） */
+function buildPanels() {
+  document.getElementById('grid').innerHTML = PANELS.map(function (p, i) {
+    return '<section class="panel">' +
+      '<div class="head"><span class="dir-chip" style="border-color:' + p.color + ';color:' + p.color + '">のりば ' + p.n + '</span>' +
+      '<span class="place">' + p.place + '</span></div>' +
+      '<div class="bus-name" id="name' + i + '"></div>' +
+      '<div class="bus-dest-row"><span class="bus-dest" id="dest' + i + '"></span></div>' +
+      '<div class="bus-time-row"><span class="bus-time" id="time' + i + '">--:--</span>' +
+      '<span class="bus-rem" id="rem' + i + '"></span></div>' +
+      '<div class="bus-next" id="next' + i + '"></div>' +
+      '</section>';
+  }).join('');
+}
+/* 次のバスの行：内容が変わったときだけ差し替える */
+function setNextText(el, html) {
+  if (el._baseHTML === html) return;
+  el._baseHTML = html;
+  el.innerHTML = html;
+}
+/* 路線名のはみ出し量を測り、収まらない場合にだけ右から左への流れを付ける。
+   はみ出し量と枠の幅が前回と同じならアニメーションは再開させない */
+var nextReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fitNextRow(row) {
+  if (!row) return;
+  var name = row.querySelector('.next-name');
+  var inner = name ? name.querySelector('.next-name-inner') : null;
+  if (!inner) return;
+  var viewW = name.clientWidth;
+  var overflow = inner.offsetWidth - viewW;
+  if (nextReduceMotion || overflow <= 6) {
+    if (inner.classList.contains('sliding')) {
+      inner.classList.remove('sliding'); inner._slideDist = 0; inner._slideView = 0;
+    }
+    return;
+  }
+  if (inner.classList.contains('sliding') && inner._slideDist === overflow && inner._slideView === viewW) return;
+  inner.classList.remove('sliding');
+  /* テロップと同じ等速の流れ：右端の外から現れ、文字全体が左端の外へ
+     消えたらまた右から現れる。移動量は「枠の幅＋文字の幅」 */
+  inner.style.setProperty('--slide-from', viewW + 'px');
+  inner.style.setProperty('--slide-to', (-inner.offsetWidth) + 'px');
+  var travel = viewW + inner.offsetWidth;
+  var dur = Math.max(5, Math.min(30, travel / 55));
+  inner.style.setProperty('--slide-dur', dur.toFixed(2) + 's');
+  inner._slideDist = overflow;
+  inner._slideView = viewW;
+  void inner.offsetWidth;
+  inner.classList.add('sliding');
+}
+function fitAllNextRows() {
+  PANELS.forEach(function (_, i) { fitNextRow(document.getElementById('next' + i)); });
+}
+function renderPanel(p, i, mins) {
+  const all = [];
+  for (let h = 6; h <= 22; h++) p.mins.forEach((m, k) => {
+    const item = p.list[(h + k) % p.list.length];
+    all.push({ h, m, d: item[0], r: item[1] });
+  });
+  all.sort((a, b) => a.h * 60 + a.m - (b.h * 60 + b.m));
+  const up = all.filter(t => t.h * 60 + t.m > mins);
+  const nx = up[0], nn = up[1];
+  const nameEl = document.getElementById('name' + i);
+  const destEl = document.getElementById('dest' + i);
+  const timeEl = document.getElementById('time' + i);
+  const remEl = document.getElementById('rem' + i);
+  const nextEl = document.getElementById('next' + i);
+  if (!nx) {
+    nameEl.textContent = '本日の運行は終了しました';
+    destEl.style.display = 'none';
+    timeEl.textContent = '運行終了'; timeEl.classList.add('end');
+    remEl.textContent = '';
+    setNextText(nextEl, '');
+    return;
+  }
+  destEl.style.display = '';
+  timeEl.classList.remove('end');
+  nameEl.textContent = nx.r;
+  destEl.textContent = nx.d + ' 行き';
+  timeEl.textContent = fmt(nx);
+  remEl.innerHTML = 'あと<b>' + (nx.h * 60 + nx.m - mins) + '</b>分';
+  /* 次のバスの行：左端に「次のバス」ラベル、その隣に時刻（暖色・固定）、
+     続いて路線・行き先。路線名が枠に収まらないときだけ流れる */
+  if (nn) {
+    setNextText(nextEl,
+      '<span class="next-label">次のバス</span>' +
+      '<span class="next-time">' + fmt(nn) + '</span>' +
+      '<span class="next-name"><span class="next-name-inner">' +
+      escapeHtml(nn.r + ' ' + nn.d + ' 行き') + '</span></span>');
+  } else {
+    setNextText(nextEl, 'この便が本日の最終です');
+  }
+  fitNextRow(nextEl);
+}
 function render() {
   const now = new Date();
   const mins = now.getHours() * 60 + now.getMinutes();
@@ -130,33 +234,14 @@ function render() {
     now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('date').textContent =
     now.toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
-  document.getElementById('grid').innerHTML = PANELS.map(p => {
-    const all = [];
-    for (let h = 6; h <= 22; h++) p.mins.forEach((m, i) => {
-      const item = p.list[(h + i) % p.list.length];
-      all.push({ h, m, d: item[0], r: item[1] });
-    });
-    all.sort((a, b) => a.h * 60 + a.m - (b.h * 60 + b.m));
-    const up = all.filter(t => t.h * 60 + t.m > mins);
-    const nx = up[0], nn = up[1];
-    const head = '<div class="head"><span class="dir-chip" style="border-color:' + p.color + ';color:' + p.color + '">のりば ' + p.n + '</span>' +
-      '<span class="place">' + p.place + '</span></div>';
-    if (!nx) {
-      return '<section class="panel">' + head +
-        '<div class="bus-time-row"><span class="bus-time end">運行終了</span></div></section>';
-    }
-    const name = '<div class="bus-name">' + nx.r + '</div>' +
-      '<div class="bus-dest-row"><span class="bus-dest">' + nx.d + ' 行き</span></div>';
-    const timeRow = '<div class="bus-time-row"><span class="bus-time">' + fmt(nx) + '</span>' +
-      '<span class="bus-rem">あと<b>' + (nx.h * 60 + nx.m - mins) + '</b>分</span></div>';
-    const next = nn
-      ? '<div class="bus-next"><span class="next-label">次のバス</span><span class="next-name">' + nn.d + ' 行き</span><span class="next-time">' + fmt(nn) + '</span></div>'
-      : '<div class="bus-next"></div>';
-    return '<section class="panel">' + head + name + timeRow + next + '</section>';
-  }).join('');
+  PANELS.forEach(function (p, i) { renderPanel(p, i, mins); });
 }
+buildPanels();
 render();
 setInterval(render, 30000);
+window.addEventListener('resize', fitAllNextRows);
+/* Webフォントの読み込み完了で文字の幅が変わるため、スライド量を測り直す */
+if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitAllNextRows); }
 </script>
 </body>
 </html>
