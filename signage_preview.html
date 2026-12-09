@@ -196,6 +196,10 @@
   /* Bus ticker — lives in the bottom band (former control-bar space), just above the footer controls, so it never overlaps the panels */
   .stage-ticker{display:none;position:relative;overflow:hidden;flex:none;margin:0 2.6% 10px;background:var(--ticker-bg);border:2px solid var(--ticker-line);border-radius:14px;height:clamp(52px,4.6vw,80px);z-index:5}
   .stage-ticker.visible{display:block}
+  /* テロップ廃止：同じ帯をスライド切替バーとして使う（帯の大きさ・位置・余白は変更しない） */
+  .stage-ticker{background:#eee6d6;border-color:transparent}
+  .slide-prog-fill{height:100%;width:0%;background:#f58c14;border-radius:99px}
+  .slide-prog-fill.anim{animation:prog 30s linear forwards}
   .ticker-text{position:absolute;top:50%;left:0;white-space:nowrap;font-weight:900;font-size:clamp(21px,2.35vw,42px);color:var(--ticker-ink);letter-spacing:.02em;will-change:left,transform}
   @keyframes tickerRL{from{left:100%;transform:translate(0,-50%)}to{left:0;transform:translate(-100%,-50%)}}
   @media (prefers-reduced-motion: reduce){
@@ -525,7 +529,7 @@
     </main>
 
     <div class="stage-ticker visible" id="stageTicker" data-layout="ticker" data-layout-name="下部のテロップ" aria-label="お知らせ">
-      <span class="ticker-text" id="busTicker">時刻は目安です。天候・道路状況で遅れる場合があります。</span>
+      <div class="slide-prog-fill" id="slideProgFill"></div>
     </div>
 
     <footer class="footer">
@@ -673,6 +677,14 @@
     if(!paused){ bar.classList.add('anim'); }
   }
   var stageTicker = document.getElementById('stageTicker');
+  var slideProgFill = document.getElementById('slideProgFill');
+  function restartSlideProg(ms){
+    if (!slideProgFill) return;
+    slideProgFill.classList.remove('anim');
+    slideProgFill.style.animationDuration = (ms || DURATION) + 'ms';
+    void slideProgFill.offsetWidth;
+    if (!paused) slideProgFill.classList.add('anim');
+  }
   /* QRお知らせ動画：表示されたら頭から再生し、隠れたら止める（音は出さない） */
   var qrVideo = document.getElementById('qrVideo');
   function playQrVideo(){
@@ -712,7 +724,8 @@
     /* QRお知らせが通常ローテーションで表示されるときも、動画を頭から再生する */
     if (cur.getAttribute('data-key') === 'qrpay'){ playQrVideo(); }
     dots.forEach(function(d,i){ d.classList.toggle('active', i===idx); });
-    if(stageTicker){ stageTicker.classList.toggle('visible', cur.getAttribute('data-key') === 'bus'); }
+    if(stageTicker){ stageTicker.classList.add('visible'); }
+    restartSlideProg(visibleSlides().length > 1 ? DURATION : 5 * 60 * 1000);
     /* QRお知らせの間は時計を出さない（画面いっぱい表示のため）。それ以外は常時表示 */
     var clockBox = document.getElementById('clockBox');
     if (clockBox) clockBox.style.display = (cur.getAttribute('data-key') === 'qrpay') ? 'none' : '';
@@ -733,8 +746,8 @@
   if (pauseBtn) pauseBtn.addEventListener('click', function(){
     paused = !paused;
     pauseBtn.textContent = paused ? '▶ 再生する' : '⏸ 一時停止';
-    if(paused){ stop(); if(bar){ bar.classList.remove('anim'); bar.style.width = '0%'; } }
-    else { if(bar) bar.style.width=''; restartBar(); start(); }
+    if(paused){ stop(); if(bar){ bar.classList.remove('anim'); bar.style.width = '0%'; } if(slideProgFill){ slideProgFill.classList.remove('anim'); slideProgFill.style.width = '0%'; } }
+    else { if(bar) bar.style.width=''; if(slideProgFill) slideProgFill.style.width=''; restartBar(); restartSlideProg(visibleSlides().length > 1 ? DURATION : 5 * 60 * 1000); start(); }
   });
   var fsBtn = document.getElementById('fsBtn');
   if (fsBtn) fsBtn.addEventListener('click', function(){
@@ -859,7 +872,8 @@
     qrSlideEl.classList.remove('is-hidden-slide');
     qrSlideEl.classList.add('active');
     playQrVideo();
-    if (stageTicker) stageTicker.classList.remove('visible');
+    if (stageTicker) stageTicker.classList.add('visible');
+    restartSlideProg(QR_SHOW_MS);
     var clockBox2 = document.getElementById('clockBox');
     if (clockBox2) clockBox2.style.display = 'none';
     if (bar) bar.classList.remove('anim');
@@ -1086,7 +1100,8 @@
     dots.forEach(function(d){ d.classList.remove('active'); });
     wxSlideEl.classList.remove('is-hidden-slide');
     wxSlideEl.classList.add('active');
-    if (stageTicker) stageTicker.classList.remove('visible');
+    if (stageTicker) stageTicker.classList.add('visible');
+    restartSlideProg(WX_SHOW_MS);
     var clockBox3 = document.getElementById('clockBox');
     if (clockBox3) clockBox3.style.display = 'none';
     if (bar) bar.classList.remove('anim');
@@ -1386,12 +1401,15 @@
   var tickerEl = document.getElementById('busTicker');
   var tickerIdx = 0;
   function tickerPlay(){
+    if (!tickerEl) return;
     tickerEl.style.animation = 'none';
     void tickerEl.offsetWidth;
     var dur = Math.max(36, tickerEl.textContent.length * 1.6);
     tickerEl.style.animation = 'tickerRL ' + dur + 's linear 1';
   }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if (!tickerEl){
+    /* テロップ廃止（スライド切替バーに置き換え済み） */
+  } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     setInterval(function(){
       tickerIdx = (tickerIdx + 1) % TICKER_MSGS.length;
       tickerEl.textContent = TICKER_MSGS[tickerIdx];
