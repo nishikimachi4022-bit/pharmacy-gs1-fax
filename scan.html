@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>処方箋 名前スキャン</title>
+<style>
+  body { font-family: sans-serif; margin: 12px; color: #222; background: #fff; }
+  h1 { font-size: 19px; margin: 4px 0 10px; }
+  #stage { position: relative; width: 100%; height: 62vh; max-height: 540px; overflow: hidden; background: #111; border-radius: 8px; }
+  #video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  #frame { position: absolute; left: 7%; top: 40%; width: 86%; height: 20%; border: 3px solid #34a853; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); border-radius: 6px; pointer-events: none; }
+  .hint { font-size: 13px; color: #666; margin: 8px 0; line-height: 1.6; }
+  #status { font-size: 15px; margin: 10px 0; min-height: 22px; }
+  #candBox { border: 1.5px solid #0b8043; border-radius: 8px; padding: 12px; margin: 10px 0; background: #e6f4ea; }
+  #cand { font-size: 26px; font-weight: bold; margin: 4px 0 10px; }
+  button { font-size: 16px; padding: 12px 16px; border: none; border-radius: 6px; cursor: pointer; background: #0b8043; color: #fff; }
+  button.sub { background: #5f6368; }
+  input[type="text"] { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #aaa; border-radius: 6px; margin: 4px 0 8px; }
+  details { margin-top: 16px; }
+  .err { color: #c00; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<h1>処方箋 名前スキャン</h1>
+
+<div id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <div id="frame"></div>
+</div>
+<div class="hint">処方箋の患者名が緑の枠に入るようにかざしてください。読み取りはこのスマホの中で行い、写真は外に送りません。</div>
+<div id="status">カメラを準備しています…</div>
+
+<div id="candBox" style="display:none">
+  <div>読み取った名前</div>
+  <div id="cand"></div>
+  <button id="goBtn">この名前で検索する</button>
+  <button id="retryBtn" class="sub">読み直す</button>
+</div>
+
+<details>
+  <summary>手入力で検索／設定</summary>
+  <p class="hint">名前を直接入力して検索もできます。</p>
+  <input type="text" id="manualName" placeholder="患者名">
+  <button id="manualBtn" class="sub">入力した名前で検索</button>
+  <p class="hint">初回だけ、検索アプリのURLを貼って保存してください（このスマホにだけ保存されます）。</p>
+  <input type="text" id="appUrl" placeholder="検索アプリのURL（https://script.google.com/...）">
+  <button id="saveUrlBtn" class="sub">URLを保存</button>
+</details>
+
+<script>
+var video = document.getElementById('video');
+var statusEl = document.getElementById('status');
+var candBox = document.getElementById('candBox');
+var candEl = document.getElementById('cand');
+var worker = null;
+var busy = false;
+var scanning = true;
+var lastCand = '';
+var stableCount = 0;
+var confirmed = '';
+
+function setStatus(t, isErr) {
+  statusEl.textContent = t;
+  statusEl.className = isErr ? 'err' : '';
+}
+
+async function init() {
+  document.getElementById('appUrl').value = localStorage.getItem('scanAppUrl') || '';
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    video.srcObject = stream;
+  } catch (e) {
+    setStatus('カメラを使えませんでした。ブラウザのカメラ許可を確認してください。', true);
+    return;
+  }
+  setStatus('読み取りの準備をしています…（初回は日本語データの取得で少し時間がかかります）');
+  try {
+    worker = await Tesseract.createWorker('jpn');
+    await worker.setParameters({ tessedit_pageseg_mode: '7' });
+  } catch (e) {
+    setStatus('読み取りの準備に失敗しました。通信環境を確認して、ページを開き直してください。', true);
+    return;
+  }
+  setStatus('名前を枠に合わせてください。自動で読み取ります。');
+  setInterval(tick, 1400);
+}
+
+function captureFrameCanvas() {
+  var vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  var stage = document.getElementById('stage');
+  var W = stage.clientWidth, H = stage.clientHeight;
+  var scale = Math.max(W / vw, H / vh);
+  var dispW = vw * scale, dispH = vh * scale;
+  var offX = (W - dispW) / 2, offY = (H - dispH) / 2;
+  var fx = W * 0.07, fy = H * 0.40, fw = W * 0.86, fh = H * 0.20;
+  var sx = (fx - offX) / scale, sy = (fy - offY) / scale;
+  var sw = fw / scale, sh = fh / scale;
+  var outW = 1200;
+  var outScale = outW / sw;
+  var cv = document.createElement('canvas');
+  cv.width = outW;
+  cv.height = Math.round(sh * outScale);
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  // グレースケール＋コントラストを上げて読みやすくする
+  var img = ctx.getImageData(0, 0, cv.width, cv.height);
+  var d = img.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128));
+    d[i] = d[i + 1] = d[i + 2] = g;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+function cleanName(text) {
+  var t = String(text || '').replace(/[\s　]+/g, '');
+  t = t.replace(/[^一-龯ぁ-んァ-ヶー]/g, '');
+  t = t.replace(/(様|さん)$/, '');
+  return t;
+}
+
+async function tick() {
+  if (!worker || busy || !scanning) return;
+  var cv = captureFrameCanvas();
+  if (!cv) return;
+  busy = true;
+  try {
+    var res = await worker.recognize(cv);
+    var cand = cleanName(res && res.data ? res.data.text : '');
+    if (cand.length >= 2 && cand.length <= 7) {
+      if (cand === lastCand) stableCount++;
+      else { lastCand = cand; stableCount = 0; }
+      setStatus('読み取り中… 候補: ' + cand);
+      if (stableCount >= 1) {
+        confirmed = cand;
+        scanning = false;
+        candEl.textContent = cand;
+        candBox.style.display = '';
+        setStatus('名前が読めました。違っていたら「読み直す」を押してください。');
+        if (navigator.vibrate) navigator.vibrate(120);
+      }
+    } else {
+      lastCand = '';
+      stableCount = 0;
+      setStatus('名前を枠に合わせてください。自動で読み取ります。');
+    }
+  } catch (e) {
+    setStatus('読み取りでエラーがありました。続けて試しています。', true);
+  }
+  busy = false;
+}
+
+function openSearch(name) {
+  var appUrl = (localStorage.getItem('scanAppUrl') || '').trim();
+  if (!appUrl) {
+    alert('先に下の「手入力で検索／設定」で、検索アプリのURLを貼って保存してください。');
+    return;
+  }
+  var sep = appUrl.indexOf('?') >= 0 ? '&' : '?';
+  location.href = appUrl + sep + 'q=' + encodeURIComponent(name);
+}
+
+document.getElementById('goBtn').addEventListener('click', function () {
+  if (confirmed) openSearch(confirmed);
+});
+document.getElementById('retryBtn').addEventListener('click', function () {
+  candBox.style.display = 'none';
+  confirmed = '';
+  lastCand = '';
+  stableCount = 0;
+  scanning = true;
+  setStatus('名前を枠に合わせてください。自動で読み取ります。');
+});
+document.getElementById('manualBtn').addEventListener('click', function () {
+  var v = document.getElementById('manualName').value.trim();
+  if (v) openSearch(v);
+});
+document.getElementById('saveUrlBtn').addEventListener('click', function () {
+  localStorage.setItem('scanAppUrl', document.getElementById('appUrl').value.trim());
+  alert('保存しました。');
+});
+
+init();
+</script>
+</body>
+</html>
