@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時刻表 錦町バス停 発（路線別）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0;}
+html, body { height: 100%;}
+body {
+background: #FFF7E8; color: #2B2118;
+font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Noto Sans JP', sans-serif;
+display: flex; flex-direction: column;
+padding: 1.6vh 1.6vw 1.2vh;
+overflow: hidden;
+}
+header {
+display: flex; justify-content: space-between; align-items: center;
+margin-bottom: 1.4vh;
+}
+.title { font-size: 4.6vh; font-weight: 900;}
+.title.stop { font-size: 3vh;}
+.dia {
+background: #b45309; color: #fff; border-radius:.8vh;
+padding:.2vh 1vh; font-size: 2.2vh; font-weight: 900; vertical-align: middle;
+margin-left: 1vw;
+}
+.clockbox { text-align: right;}
+.date { font-size: 2.4vh; color: #6B5D4F; font-weight: 800; margin-right: 1.2vw;}
+.clock { font-size: 4.6vh; font-weight: 900; font-variant-numeric: tabular-nums;}
+main { flex: 1; display: flex; flex-direction: column; gap: 1.4vh; min-height: 0;}
+section.panel {
+flex: 1; background: #fff; border:.35vh solid #EADFCB; border-radius: 2vh;
+padding: 1.2vh 1.6vw; display: flex; flex-direction: column; min-height: 0;
+}
+.panel-head { display: flex; align-items: center; gap: 1vw;}
+.chip {
+border:.35vh solid; border-radius: 1.2vh; background: #fff;
+font-weight: 900; padding:.2vh 1.4vw; font-size: 3.2vh; white-space: nowrap;
+}
+.up.chip { border-color: #E67E22; color: #D35400;}
+.down.chip { border-color: #2563A8; color: #1D4E82;}
+.badges { display: inline-flex; gap:.5vw; align-items: center;}
+.bdg {
+display: inline-block; border-radius: 1vh; font-weight: 900;
+padding:.1vh.9vw; font-size: 2.7vh; line-height: 1.5;
+min-width: 3.6vw; text-align: center; border:.3vh solid;
+}
+.up.bdg.on { background: #E67E22; color: #fff; border-color: #E67E22;}
+.up.bdg.off { background: #fff; color: #E67E22; border-color: #E67E22; opacity:.55;}
+.down.bdg.on { background: #2563A8; color: #fff; border-color: #2563A8;}
+.down.bdg.off { background: #fff; color: #2563A8; border-color: #2563A8; opacity:.55;}
+.note { margin-left: auto; color: #6B5D4F; font-weight: 800; font-size: 2.3vh; white-space: nowrap;}
+.col-labels {
+display: flex; gap:.6vw; padding:.4vh.6vw 0;
+color: #6B5D4F; font-weight: 800; font-size: 2.1vh;
+}
+.col-labels.sp { flex: 2.8;}
+.col-labels.c1 { flex:.55; text-align: right;}
+.col-labels.c2 { flex:.55; text-align: right; padding-left:.7vw;}
+.rows { flex: 1; display: flex; flex-direction: column; min-height: 0;}
+.row {
+flex: 1; display: flex; align-items: center; gap:.6vw;
+padding: 0.6vw; border-bottom:.25vh dashed #EADFCB; min-height: 0;
+}
+.row:last-child { border-bottom: none;}
+.route { flex: 2.8; min-width: 0; display: flex; align-items: center; gap: 1vw;}
+.num {
+flex: none; color: #fff; border-radius: 1.1vh; font-weight: 900;
+padding:.3vh 1vw; font-size: 3vh; line-height: 1.45;
+min-width: 4.2vw; text-align: center;
+}
+.up.num { background: #E67E22;}
+.down.num { background: #2563A8;}
+.name { white-space: nowrap; overflow: hidden;}
+.line-name { font-weight: 800; font-size: 2.5vh; color: #6B5D4F;}
+.dest { font-weight: 900; font-size: 3.6vh; letter-spacing:.02em; margin-left: 1vw;}
+.t1 { flex:.55; text-align: right;}
+.t2 { flex:.55; text-align: right; border-left:.35vh solid #EADFCB; padding-left:.7vw;}
+.t1 span { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 5.4vh; color: #D32F2F;}
+.t2 span { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 3.8vh;}
+.none { color: #B9A98F!important; font-weight: 800;}
+footer {
+margin-top: 1.2vh; background: #f9a8d4; color: #500724;
+font-weight: 900; font-size: 2.3vh; padding:.7vh 1.2vw; border-radius:.8vh;
+white-space: nowrap; overflow: hidden;
+}
+</style>
+</head>
+<body>
+<header>
+<div class="title">時刻表 <span class="stop">錦町バス停 発</span><span class="dia" id="dia">平日ダイヤ</span></div>
+<div class="clockbox"><span class="date" id="date"></span><span class="clock" id="clock"></span></div>
+</header>
+<main id="main"></main>
+<footer>時刻は目安です。天候・道路状況で遅れる場合があります。</footer>
+<script>
+/* データは本番 signage.html からそのままコピー（2026-12-11 冬ダイヤ適用済み） */
+var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,"2026-02-23":1,"2026-03-20":1,"2026-04-29":1,"2026-05-03":1,"2026-05-04":1,"2026-05-05":1,"2026-05-06":1,"2026-07-20":1,"2026-08-11":1,"2026-09-21":1,"2026-09-22":1,"2026-09-23":1,"2026-10-12":1,"2026-11-03":1,"2026-11-23":1};
+  function R(name, times){ return {name:name, times:times}; }
+  var BUS_DATA = {
+    weekday: {
+      up: [
+        R("【2】小樽市内本線　桜町 行", ["6:23","7:48","8:18","9:18","10:48","13:15"]),
+        R("【3】小樽ベイビュータウン線　新光2丁目 行", ["17:46","18:41"]),
+        R("【3】小樽市内本線　新光2丁目 行", ["6:31","7:01","7:21","7:41","8:01","8:42","9:05","9:35","10:05","10:35","11:05","11:35","12:05","12:35","13:06","13:35","14:06","14:41","15:25","15:41","16:06","16:25","16:41","17:01","17:29","18:03","18:26","19:06","19:31","20:14","21:14","22:16"]),
+        R("【10】高島祝津線　小樽駅前 行", ["7:04","7:26","10:17","11:17","12:17","13:17","14:17","15:17","16:27","17:17","18:17","19:17","20:17"]),
+        R("【11】祝津線　小樽駅前 行", ["7:21","7:51","8:21","8:51","9:48","10:48","11:48","12:48","13:48","15:03","16:03","16:48","17:59","18:48"]),
+        R("【12】赤岩線　小樽駅前 行", ["6:21","7:01","7:42","8:22","8:56","10:09","10:31","12:09","13:09","14:09","15:16","16:06","17:06","18:06","19:06","20:06"]),
+        R("【14】梅源線　長橋２丁目/小樽駅前 行", ["7:35","7:57","8:14","8:19","10:20","12:45","14:15","16:30","18:20","20:40"]),
+        R("【42】赤岩ぱるて築港線　ぱるて築港 行", ["7:13","7:56","9:26","11:09"])
+      ],
+      down: [
+        R("【2】小樽市内本線　高島3丁目 行", ["6:44","7:50","8:32","12:33","14:33","17:33","18:33"]),
+        R("【3】小樽市内本線　手宮 行", ["6:39","7:06","7:34","7:58","8:08","8:18","8:29","8:48","9:10","9:35","10:19","10:35","11:03","11:33","12:09","12:30","13:03","13:30","13:55","14:15","14:55","15:15","15:55","16:25","16:55","17:21","17:52","18:24","18:38","19:08","19:57","20:34","21:59"]),
+        R("【10】高島祝津線　高島3丁目/おたる水族館 行", ["8:45","9:45","10:45","11:45","12:45","13:45","14:45","15:45","16:45","19:45","20:45","21:45"]),
+        R("【11】祝津線　おたる水族館 行", ["7:30","8:30","9:05","10:05","11:05","12:05","13:05","14:20","15:20","16:05","17:05","18:05","19:05"]),
+        R("【12】赤岩線　かもめヶ丘団地 行（手宮先回り 経由）", ["7:10","8:20","9:35","10:35","11:35","12:35","13:35","14:42","15:25","15:55","16:25","16:50","17:20","17:55","18:25","18:50","19:25","19:50","20:25","21:15","22:25"]),
+        R("【15】梅源線　小樽駅前 行", ["6:48","7:50","8:55","10:55","13:15","15:40","17:00","19:00"]),
+        R("【42】赤岩ぱるて築港線　かもめヶ丘団地 行", ["17:40"])
+      ]
+    },
+    holiday: {
+      up: [
+        R("【2】小樽市内本線　桜町 行", []),
+        R("【30】小樽ベイビュータウン線　新光2丁目 行", ["6:31","7:09","7:41","8:33","9:54","10:29","11:04","11:34","12:27","13:27","14:04","14:36","15:04","15:36","16:04","16:46","17:26","17:59","18:27","18:59","19:31","20:29","21:14","22:16"]),
+        R("【10】高島祝津線　小樽駅前 行", ["6:26","7:27","8:17","9:17","10:17","11:17","12:17","13:17","14:17","15:17","16:27","17:17","18:17","19:17","20:17"]),
+        R("【11】祝津線　小樽駅前 行", ["7:48","8:48","9:48","10:48","11:48","12:48","13:48","14:48","15:48","16:48","17:59","18:48"]),
+        R("【12】赤岩線　小樽駅前 行", ["6:36","8:06","8:26","9:09","10:09","11:09","12:09","13:09","14:09","15:09","16:09","17:09","18:09","19:09","20:09"]),
+        R("【14】梅源線　長橋２丁目/小樽駅前 行", ["7:55","8:20","10:20","12:35","14:20","16:20","18:20"]),
+        R("【42】ぱるて築港 行", ["7:16","9:36"])
+      ],
+      down: [
+        R("【15】梅源線　小樽駅前 行", ["6:48","8:55","10:55","13:30","14:55","16:55","18:55"]),
+        R("【2】小樽市内本線　高島3丁目 行", []),
+        R("【3】小樽市内本線　手宮 行", ["6:50","7:30","7:58","8:33","9:19","9:32","10:08","10:43","11:08","11:43","12:08","13:08","13:43","14:08","15:08","16:08","17:13","18:08","19:10","19:49","20:49","21:49"]),
+        R("【11】祝津線　おたる水族館 行", ["7:05","8:05","9:05","10:05","10:35","11:05","12:05","13:05","14:05","15:05","16:05","17:05","18:05","19:05"]),
+        R("【10】高島祝津線　高島3丁目/おたる水族館 行", ["6:55","7:45","8:45","9:45","10:45","11:45","12:45","13:45","14:45","15:45","16:45","17:45","18:45","19:45","20:45"]),
+        R("【12】赤岩線　かもめヶ丘団地 行", ["7:37","8:37","9:37","10:37","11:37","12:37","13:37","14:37","15:37","16:37","17:37","18:37","19:37","20:25","21:15","22:25"]),
+        R("【42】赤岩ぱるて築港線　かもめヶ丘団地 行", [])
+      ]
+    }
+  };
+
+function busDiaKey(now){
+var m = now.getMonth()+1, d = now.getDate(), dow = now.getDay();
+var key = now.getFullYear() + '-' + String(m).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+if ((m===12 && d>=29) || (m===1 && d<=3)) return 'holiday';
+if (dow===0 || dow===6) return 'holiday';
+if (BUS_HOLIDAYS[key]) return 'holiday';
+return 'weekday';
+}
+function toMin(t){ var p=t.split(':'); return parseInt(p[0],10)*60 + parseInt(p[1],10);}
+
+/* 動作確認用：?sim=2026-12-14T07:30 で日時を固定できる */
+var simBase = null, simStart = Date.now();
+(function(){
+var m = location.search.match(/[?&]sim=([0-9]{4}-[0-9]{2}-[0-9]{2})(?:T([0-9]{2}):([0-9]{2}))?/);
+if (m) {
+var p = m[1].split('-');
+simBase = new Date(+p[0], +p[1]-1, +p[2], m[2]?+m[2]:10, m[3]?+m[3]:0, 0);
+}
+})();
+function nowDate(){
+if (simBase) return new Date(simBase.getTime() + (Date.now() - simStart));
+return new Date();
+}
+
+var DIRS = [
+{ key:'up', title:'小樽駅方面'},
+{ key:'down', title:'手宮方面'}
+];
+var PAGE_MS = 20000; /* 前半4路線／後半4路線の切り替え間隔 */
+var page = 0;
+var builtDia = null;
+
+function parseName(name){
+    var m = name.match(/^【([^】]+)】(.*)$/);
+var num = m? m[1]: '';
+var rest = (m? m[2]: name).replace(/　/g, ' ');
+var lm = rest.match(/^(\S+線)\s+(.*)$/);
+return { num:num, line: lm? lm[1]: '', dest: lm? lm[2]: rest};
+}
+
+function build(dia){
+var main = document.getElementById('main');
+main.innerHTML = '';
+DIRS.forEach(function(dir){
+var routes = BUS_DATA[dia][dir.key];
+var sec = document.createElement('section');
+sec.className = 'panel ' + dir.key;
+sec.id = 'panel-' + dir.key;
+var badges = routes.map(function(r, i){
+var pg = i < 4? 0: 1;
+return '<span class="bdg ' + (pg === page? 'on': 'off') + '" data-page="' + pg + '">' +
+parseName(r.name).num + '</span>';
+}).join('');
+var rows = routes.map(function(r, i){
+var pn = parseName(r.name);
+var pg = i < 4? 0: 1;
+return '<div class="row" data-page="' + pg + '" data-dir="' + dir.key + '" data-idx="' + i + '"' +
+(pg === page? '': ' style="display:none"') + '>' +
+'<div class="route"><span class="num">' + pn.num + '</span>' +
+'<span class="name">' +
+(pn.line? '<span class="line-name">' + pn.line + '</span>': '') +
+'<span class="dest">' + pn.dest + '</span></span></div>' +
+'<div class="t1"><span></span></div>' +
+'<div class="t2"><span></span></div></div>';
+}).join('');
+/* 後半が4路線に満たない方面は空行で高さをそろえる */
+var pad = '';
+for (var k = routes.length; k < 8; k++) {
+pad += '<div class="row" data-page="1"' + (page === 1? '': ' style="display:none"') + '></div>';
+}
+sec.innerHTML =
+'<div class="panel-head"><span class="chip">' + dir.title + '</span>' +
+'<span class="badges">' + badges + '</span>' +
+'<span class="note">20秒おきに切り替わります</span></div>' +
+'<div class="col-labels"><div class="sp"></div>' +
+'<div class="c1">次のバス</div><div class="c2">その次</div></div>' +
+'<div class="rows">' + rows + pad + '</div>';
+main.appendChild(sec);
+});
+builtDia = dia;
+}
+
+function applyPage(){
+document.querySelectorAll('.row[data-page]').forEach(function(el){
+el.style.display = (+el.dataset.page === page)? '': 'none';
+});
+document.querySelectorAll('.bdg[data-page]').forEach(function(el){
+el.classList.toggle('on', +el.dataset.page === page);
+el.classList.toggle('off', +el.dataset.page!== page);
+});
+}
+
+var DOW = ['日','月','火','水','木','金','土'];
+function tick(){
+var now = nowDate();
+var dia = busDiaKey(now);
+if (dia!== builtDia) build(dia);
+document.getElementById('dia').textContent = dia === 'holiday'? '土日祝ダイヤ': '平日ダイヤ';
+document.getElementById('date').textContent =
+(now.getMonth()+1) + '月' + now.getDate() + '日(' + DOW[now.getDay()] + ')';
+document.getElementById('clock').textContent =
+now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+var nowMins = now.getHours()*60 + now.getMinutes();
+document.querySelectorAll('.row[data-dir]').forEach(function(el){
+var r = BUS_DATA[dia][el.dataset.dir][+el.dataset.idx];
+var upcoming = r.times.filter(function(t){ return toMin(t) > nowMins;});
+var s1 = el.querySelector('.t1 span'), s2 = el.querySelector('.t2 span');
+s1.textContent = upcoming[0] || '—';
+s1.className = upcoming[0]? '': 'none';
+s2.textContent = upcoming[1] || '—';
+s2.className = upcoming[1]? '': 'none';
+});
+}
+
+tick();
+setInterval(tick, 10000);
+setInterval(function(){ page = 1 - page; applyPage();}, PAGE_MS);
+</script>
+</body>
+</html>
