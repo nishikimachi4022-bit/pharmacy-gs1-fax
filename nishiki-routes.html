@@ -194,7 +194,7 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
     }
     return '<div class="col ' + cls + '">' +
       '<div class="col-labels"><div class="sp"></div>' +
-      '<div class="c1">次のバス</div><div class="c2">その次</div></div>' +
+      '<div class="c1">次のバス</div><div class="c2"></div></div>' +
       '<div class="rows">' + rows + '</div></div>';
   }
 
@@ -249,8 +249,16 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
       var s1 = el.querySelector('.t1>span'), s2 = el.querySelector('.t2>span');
       s1.textContent = upcoming[0] || '—';
       s1.className = upcoming[0] ? '' : 'none';
-      s2.textContent = upcoming[1] || '—';
-      s2.className = upcoming[1] ? '' : 'none';
+      if (upcoming[0]) {
+        var diff = toMin(upcoming[0]) - nowMins;
+        s2.textContent = diff >= 60
+          ? 'あと' + Math.floor(diff/60) + '時間' + (diff%60) + '分'
+          : 'あと' + diff + '分';
+        s2.className = '';
+      } else {
+        s2.textContent = '—';
+        s2.className = 'none';
+      }
     });
   }
 
