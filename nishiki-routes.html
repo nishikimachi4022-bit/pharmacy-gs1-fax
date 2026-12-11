@@ -67,9 +67,10 @@
   }
   .up .num { background: #E67E22; }
   .down .num { background: #2563A8; }
+  .badge-stack { flex: none; display: flex; flex-direction: column; align-items: center; gap: .4vh; }
   .name { white-space: nowrap; overflow: hidden; min-width: 0; }
-  .line-name { font-weight: 800; font-size: 2.3vh; color: #6B5D4F; }
-  .dest { font-weight: 900; font-size: 3.3vh; letter-spacing: .02em; margin-left: .8vw; }
+  .line-name { font-weight: 800; font-size: 2vh; color: #6B5D4F; white-space: nowrap; }
+  .dest { font-weight: 900; font-size: 3.3vh; letter-spacing: .02em; }
   .t1 { flex: .62; text-align: right; }
   .t2 { flex: .62; text-align: right; border-left: .35vh solid #EADFCB; padding-left: .7vw; }
   .t1>span { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 4.8vh; color: #D32F2F; }
@@ -178,10 +179,10 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
   function rowHtml(dir, r, idx){
     var pn = parseName(r.name);
     return '<div class="row" data-dir="' + dir.key + '" data-idx="' + idx + '">' +
-      '<div class="route"><span class="num">' + pn.num + '</span>' +
-      '<span class="name">' +
+      '<div class="route"><span class="badge-stack">' +
         (pn.line ? '<span class="line-name">' + pn.line + '</span>' : '') +
-        '<span class="dest">' + pn.dest + '</span></span></div>' +
+        '<span class="num">' + pn.num + '</span></span>' +
+      '<span class="name"><span class="dest">' + pn.dest + '</span></span></div>' +
       '<div class="t1"><span></span></div>' +
       '<div class="t2"><span></span></div></div>';
   }
@@ -218,19 +219,14 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
   function fitNames(){
     document.querySelectorAll('.name').forEach(function(el){
       var dest = el.querySelector('.dest');
-      var line = el.querySelector('.line-name');
       if (!dest) return;
-      dest.style.fontSize = ''; if (line) line.style.fontSize = '';
+      dest.style.fontSize = '';
       var avail = el.clientWidth;
       var need = el.scrollWidth;
       if (avail > 0 && need > avail) {
         var ratio = avail / need;
         var base = parseFloat(getComputedStyle(dest).fontSize);
         dest.style.fontSize = (base * ratio) + 'px';
-        if (line) {
-          var lb = parseFloat(getComputedStyle(line).fontSize);
-          line.style.fontSize = (lb * ratio) + 'px';
-        }
       }
     });
   }
