@@ -741,7 +741,7 @@
     restartSlideProg(visibleSlides().length > 1 ? DURATION : 5 * 60 * 1000);
     /* QRお知らせの間は時計を出さない（画面いっぱい表示のため）。それ以外は常時表示 */
     var clockBox = document.getElementById('clockBox');
-    if (clockBox) clockBox.style.display = (cur.getAttribute('data-key') === 'qrpay') ? 'none' : '';
+    if (clockBox) clockBox.style.display = (cur.getAttribute('data-key') === 'qrpay' || cur.getAttribute('data-key') === 'weather') ? 'none' : '';
     restartBar();
   }
   function start(){
