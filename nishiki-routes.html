@@ -95,9 +95,14 @@
   .dots>span { width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #D8C9AE; }
   .dots>span.on { background: #b45309; }
   footer {
-    margin-top: 1.2vh; background: #f9a8d4; color: #500724;
-    font-weight: 900; font-size: 2.3vh; padding: .7vh 1.2vw; border-radius: .8vh;
-    white-space: nowrap; overflow: hidden;
+    position: relative; margin-top: 1.2vh; background: #eee6d6;
+    height: clamp(26px, 2.3vw, 40px); border-radius: .8vh; overflow: hidden;
+  }
+  #progFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #f58c14; }
+  footer .ftext {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    padding: 0 1.2vw; color: #500724; font-weight: 900; font-size: 2.3vh;
+    white-space: nowrap;
   }
 </style>
 </head>
@@ -108,7 +113,7 @@
 </header>
 <main id="main"></main>
 <div class="dots" id="dots"><span class="on"></span><span></span></div>
-<footer>時刻は目安です。天候・道路状況で遅れる場合があります。</footer>
+<footer><div id="progFill"></div><div class="ftext">時刻は目安です。天候・道路状況で遅れる場合があります。</div></footer>
 <script>
   /* データは本番 signage.html からそのままコピー（2026-12-11 冬ダイヤ適用済み） */
 var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,"2026-02-23":1,"2026-03-20":1,"2026-04-29":1,"2026-05-03":1,"2026-05-04":1,"2026-05-05":1,"2026-05-06":1,"2026-07-20":1,"2026-08-11":1,"2026-09-21":1,"2026-09-22":1,"2026-09-23":1,"2026-10-12":1,"2026-11-03":1,"2026-11-23":1};
@@ -263,8 +268,19 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
       el.className = i === (pageIdx % 2) ? 'on' : '';
     });
   }
+  function restartProg(){
+    var fill = document.getElementById('progFill');
+    if (!fill) return;
+    fill.style.transition = 'none';
+    fill.style.width = '0';
+    void fill.offsetWidth;
+    fill.style.transition = 'width 20s linear';
+    fill.style.width = '100%';
+  }
   /* 行ったり来たりせず、右から左へ流れ続ける */
+  restartProg();
   setInterval(function(){
+    restartProg();
     pageIdx++;
     applyPage(true);
     if (pageIdx === 2) {
