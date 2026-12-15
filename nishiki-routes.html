@@ -31,9 +31,10 @@
   .clockbox { text-align: right; }
   .date { font-size: 2.4vh; color: #6B5D4F; font-weight: 800; margin-right: 1.2vw; }
   .clock { font-size: 4.6vh; font-weight: 900; font-variant-numeric: tabular-nums; }
-  main { flex: 1; min-height: 0; overflow: hidden; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vh; }
+  .viewport { flex: 1; min-height: 0; overflow: hidden; }
   .track { display: flex; height: 100%; width: 300%; transition: transform .8s ease; }
-  .page { flex: none; width: 33.3334%; height: 100%; display: flex; flex-direction: column; gap: 1.4vh; min-height: 0; }
+  .page { flex: none; width: 33.3334%; height: 100%; min-height: 0; }
   section.panel {
     flex: 1; display: flex; flex-direction: column; min-height: 0;
     padding: .6vh .4vw;
@@ -48,12 +49,11 @@
   .cols { flex: 1; display: flex; gap: 1.6vw; min-height: 0; }
   .grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
           grid-auto-flow: column; gap: .8vh 2.4vw; min-height: 0; }
-  .cell { display: flex; flex-direction: column; justify-content: center; gap: .4vh;
+  .cell { display: flex; align-items: center; gap: .8vw;
           border-bottom: .25vh dashed #EADFCB; padding: .4vh .4vw; min-height: 0; min-width: 0; }
-  .cell .times { display: flex; align-items: baseline; gap: 1vw; padding-left: 5.8vw; }
-  .cell .tlabel { color: #6B5D4F; font-weight: 800; font-size: 2.4vh; white-space: nowrap; }
-  .cell .t1 { flex: none; text-align: left; }
-  .cell .t2 { flex: none; text-align: left; }
+  .cell .route { flex: 1; }
+  .cell .t1 { flex: none; background: #fff; border-radius: 1.6vh;
+              padding: .6vh 1.4vw; text-align: center; min-width: 13vw; }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .col-labels {
     display: flex; gap: .6vw; padding: .4vh .6vw 0;
@@ -219,10 +219,7 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
       '<span class="name-stack">' +
         (pn.line ? '<span class="line-name">' + pn.line + '</span>' : '') +
         '<span class="name"><span class="dest">' + pn.dest + '</span></span></span></div>' +
-      '<div class="times"><span class="tlabel">次のバス</span>' +
-      '<div class="t1"><span></span></div>' +
-      '<span class="tlabel">その次</span>' +
-      '<div class="t2"><span></span></div></div></div>';
+      '<div class="t1"><span></span></div></div>';
   }
   function colHtml(dir, routes, from, cls){
     var rows = '';
@@ -238,32 +235,30 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
   var pageIdx = 0;
   function build(dia){
     var main = document.getElementById('main');
-    var html = '<div class="track" id="track">';
-    for (var p = 0; p < 3; p++) { /* 3枚目は1枚目の複製（右から左へ流れ続けるため） */
-      html += '<div class="page">';
-      DIRS.forEach(function(dir){
-        var routes = BUS_DATA[dia][dir.key];
-        html += '<section class="panel ' + dir.key + '">' +
-          '<div class="panel-head"><span class="chip">' + dir.title + '</span></div>' +
-          '<div class="grid">' +
-            cellHtml(dir, routes[(p%2)*4], (p%2)*4) + cellHtml(dir, routes[(p%2)*4+1], (p%2)*4+1) +
-            cellHtml(dir, routes[(p%2)*4+2], (p%2)*4+2) + cellHtml(dir, routes[(p%2)*4+3], (p%2)*4+3) +
-          '</div></section>';
-      });
-      html += '</div>';
-    }
-    html += '</div>';
+    var html = '';
+    DIRS.forEach(function(dir){
+      var routes = BUS_DATA[dia][dir.key];
+      html += '<section class="panel ' + dir.key + '">' +
+        '<div class="panel-head"><span class="chip">' + dir.title + '</span></div>' +
+        '<div class="viewport"><div class="track">';
+      for (var p = 0; p < 3; p++) { /* 3枚目は1枚目の複製（右から左へ流れ続けるため） */
+        html += '<div class="page"><div class="grid">' +
+          cellHtml(dir, routes[(p%2)*4], (p%2)*4) + cellHtml(dir, routes[(p%2)*4+1], (p%2)*4+1) +
+          cellHtml(dir, routes[(p%2)*4+2], (p%2)*4+2) + cellHtml(dir, routes[(p%2)*4+3], (p%2)*4+3) +
+          '</div></div>';
+      }
+      html += '</div></div></section>';
+    });
     main.innerHTML = html;
     builtDia = dia;
-    applyPage();
+    applyPage(false);
     fitNames();
   }
   function applyPage(animate){
-    var track = document.getElementById('track');
-    if (track) {
+    document.querySelectorAll('.track').forEach(function(track){
       track.style.transition = animate === false ? 'none' : '';
       track.style.transform = 'translateX(' + (-33.3334 * pageIdx) + '%)';
-    }
+    });
     document.querySelectorAll('#dots>span').forEach(function(el, i){
       el.className = i === (pageIdx % 2) ? 'on' : '';
     });
@@ -308,11 +303,9 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
     document.querySelectorAll('[data-dir]').forEach(function(el){
       var r = BUS_DATA[dia][el.dataset.dir][+el.dataset.idx];
       var upcoming = r.times.filter(function(t){ return toMin(t) > nowMins; });
-      var s1 = el.querySelector('.t1>span'), s2 = el.querySelector('.t2>span');
+      var s1 = el.querySelector('.t1>span');
       s1.textContent = upcoming[0] || '—';
       s1.className = upcoming[0] ? '' : 'none';
-      s2.textContent = upcoming[1] || '—';
-      s2.className = upcoming[1] ? '' : 'none';
     });
   }
 
