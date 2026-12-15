@@ -1064,7 +1064,7 @@
         '<img src="' + WX_ICON[cat] + '" alt="' + name + '">' +
         '<div class="wx-dname">' + name + '</div>' +
         '<div class="wx-dtemp"><span class="hi">' + (e.tmax == null ? '—' : e.tmax + '℃') + '</span> / <span class="lo">' + (e.tmin == null ? '—' : e.tmin + '℃') + '</span></div>' +
-        '<div class="wx-dsub">' + sub + '</div></div>';
+        '</div>';
     });
     wrap.innerHTML = htmlStr;
   }
