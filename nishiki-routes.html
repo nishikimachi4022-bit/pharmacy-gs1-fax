@@ -46,6 +46,14 @@
   .up>.panel-head>.chip { border-color: #E67E22; color: #D35400; }
   .down>.panel-head>.chip { border-color: #2563A8; color: #1D4E82; }
   .cols { flex: 1; display: flex; gap: 1.6vw; min-height: 0; }
+  .grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+          grid-auto-flow: column; gap: .8vh 2.4vw; min-height: 0; }
+  .cell { display: flex; flex-direction: column; justify-content: center; gap: .4vh;
+          border-bottom: .25vh dashed #EADFCB; padding: .4vh .4vw; min-height: 0; min-width: 0; }
+  .cell .times { display: flex; align-items: baseline; gap: 1vw; padding-left: 5.8vw; }
+  .cell .tlabel { color: #6B5D4F; font-weight: 800; font-size: 2.4vh; white-space: nowrap; }
+  .cell .t1 { flex: none; text-align: left; }
+  .cell .t2 { flex: none; text-align: left; }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .col-labels {
     display: flex; gap: .6vw; padding: .4vh .6vw 0;
@@ -192,6 +200,19 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
       '<div class="t2"><span></span></div></div>';
   }
 
+  function cellHtml(dir, r, idx){
+    if (!r) return '<div class="cell"></div>';
+    var pn = parseName(r.name);
+    return '<div class="cell" data-dir="' + dir.key + '" data-idx="' + idx + '">' +
+      '<div class="route"><span class="num">' + pn.num + '</span>' +
+      '<span class="name-stack">' +
+        (pn.line ? '<span class="line-name">' + pn.line + '</span>' : '') +
+        '<span class="name"><span class="dest">' + pn.dest + '</span></span></span></div>' +
+      '<div class="times"><span class="tlabel">次のバス</span>' +
+      '<div class="t1"><span></span></div>' +
+      '<span class="tlabel">その次</span>' +
+      '<div class="t2"><span></span></div></div></div>';
+  }
   function colHtml(dir, routes, from, cls){
     var rows = '';
     for (var i = from; i < from + 4; i++) {
@@ -213,7 +234,10 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
         var routes = BUS_DATA[dia][dir.key];
         html += '<section class="panel ' + dir.key + '">' +
           '<div class="panel-head"><span class="chip">' + dir.title + '</span></div>' +
-          '<div class="cols">' + colHtml(dir, routes, p * 4, 'left') + '</div></section>';
+          '<div class="grid">' +
+            cellHtml(dir, routes[p*4], p*4) + cellHtml(dir, routes[p*4+1], p*4+1) +
+            cellHtml(dir, routes[p*4+2], p*4+2) + cellHtml(dir, routes[p*4+3], p*4+3) +
+          '</div></section>';
       });
       html += '</div>';
     }
@@ -260,7 +284,7 @@ var BUS_HOLIDAYS = {"2025-11-24":1,"2026-01-01":1,"2026-01-12":1,"2026-02-11":1,
     document.getElementById('clock').textContent =
       now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
     var nowMins = now.getHours()*60 + now.getMinutes();
-    document.querySelectorAll('.row[data-dir]').forEach(function(el){
+    document.querySelectorAll('[data-dir]').forEach(function(el){
       var r = BUS_DATA[dia][el.dataset.dir][+el.dataset.idx];
       var upcoming = r.times.filter(function(t){ return toMin(t) > nowMins; });
       var s1 = el.querySelector('.t1>span'), s2 = el.querySelector('.t2>span');
